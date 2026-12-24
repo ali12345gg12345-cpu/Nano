@@ -79,17 +79,23 @@ const norm = w => w.toLowerCase()
   .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 const set = s => new Set(s.split(' '));
 const SHOW = set('اعرض اعرضي اعرضلي اعرضلنا طلع طلعي طلعلي طلعلنا وريني ورينا وريهم شوفني شوفنا شوفهم راويني راوينا راويهم ظهر اظهر اظهري اظهرلي جيب جيبي جيبلي جيبلنا هات هاتي show display');
-const IMG = set('صوره صور صورت picture pictures photo photos image images');
+const STRONG = set('اعرض اعرضي اعرضلي اعرضلنا طلعلي طلعلنا وريني ورينا شوفني شوفنا راويني راوينا اظهرلي show display');
+const WANT = set('اريد نريد اطلب محتاج نحتاج ممكن اشوف نشوف شوف شوفوا شوفو خلي حط حطلي حطي افتح افتحلي نزل نزلي دزلي انطيني عرض');
+const HEARD = set('سوره سور سورت صوره'); // "صورة" is often heard as "سورة"
+const THE = set('الصوره الصور السوره');
+const IMG = set('صوره صور صورت صورتين صورتي picture pictures photo photos image images');
 const FILL = set('لي لنا الهم me us a an the some of عن مال ل');
-const HIDE = set('اخفي اخفيها اخفيه اخفيهم اخفها اخفه شيلها شيله شيلهم ضمها ضمه امسحها امسحه hide');
+const HIDE = set('اخفي اخفيها اخفيه اخفيهم اخفيهه اخفها اخفه اخفاها اخفائها خفيها خفيه خفها خفي اختفي شيلها شيله شيلهم شيليها ضمها ضمه ضميها امسحها امسحه وخرها وخره بطلها سدها hide');
+const HIDE_IMG = set('شيل شيلي ضم ضمي امسح امسحي وخر سد ازل احذف remove') // only with "الصورة";
 const ALL = set('الكل كل كلها كلهم كلشي everything all');
-const BACK = set('رجعها رجعه رجعيها');
-const DRAW = set('ارسم ارسمي ارسملي ارسملنا draw');
+const BACK = set('رجعها رجعه رجعيها رجعلي رجعهم ارجعها');
+const DRAW = set('ارسم ارسمي ارسملي ارسملنا ارسملي ارسمها draw');
 const CHART = set('بياني مخطط chart');
-const PCT = set('بالميه بالمئه بالمايه بالمائه percent %');
+const PCT = set('بالميه بالمئه بالمايه بالمائه بلميه بالمية المئه percent %');
 const STOP = set('هسه هسا الان بعدين وبعدين وهو وهي وهذا وهذه وهاي هذا هذه هاي اللي الي التي الذي لان حتي حته واحنا ونشوف لو سمحت رجاء من فضلك and then now because which please');
 const NUM = {عشره:10,عشرين:20,ثلاثين:30,تلاثين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,ثمانين:80,تمانين:80,تسعين:90,ميه:100,مئه:100};
-const num = w => { const n = w.replace(/^و(?=\d)/, '').replace('%', ''); return /^\d+(\.\d+)?$/.test(n) ? +n : NUM[w]; };
+const UNIT = {واحد:1,اثنين:2,ثنين:2,ثلاثه:3,تلاته:3,اربعه:4,خمسه:5,سته:6,سبعه:7,ثمانيه:8,ثمنيه:8,تسعه:9};
+const num = w => { const n = w.replace(/^و(?=\d)/, '').replace('%', ''); return /^\d+(\.\d+)?$/.test(n) ? +n : NUM[w] ?? NUM[w.replace(/^و/, '')]; };
 const bare = w => w.replace(/^[وف](?=.{3})/, '');
 const has = (s, w) => s.has(w) || s.has(bare(w));
 
@@ -119,22 +125,44 @@ const icon = w => DICT.get(w) || DICT.get(w.replace(/^(وال|بال|فال|ال
 
 /* Turn a sentence into ordered commands. open = the speaker may not have finished it. */
 function parse(text) {
-  const raw = text.trim().split(/\s+/).filter(Boolean), t = raw.map(norm), out = [], hot = new Set();
-  const isCmd = i => has(HIDE, t[i]) || has(DRAW, t[i]) || has(BACK, t[i]) || has(SHOW, t[i]);
+  const raw = text.trim().split(/\s+/).filter(Boolean);
+  if (IMG.has(norm(raw[0] || '')) && raw.length > 1) { const p = parse(`اعرض ${text}`); return { raw, out: p.out, hot: new Set([...p.hot].map(i => i - 1)) }; }
+  const t = raw.map(norm), out = [], hot = new Set();
+  const isImg = w => IMG.has(w) || HEARD.has(w);
+  // The image word may come a little after the verb: "اعرض على الشاشة صورة القمر"
+  const imgAfter = i => {
+    for (let j = i + 1; j < Math.min(i + 4, t.length); j++) {
+      if (isImg(t[j]) || THE.has(t[j])) return j;
+      if (STOP.has(t[j]) || has(HIDE, t[j]) || has(DRAW, t[j])) break;
+    }
+    return -1;
+  };
+  const not = i => t[i - 1] === 'لا' || t[i - 1] === 'ما';
+  const hides = i => !not(i) && (has(HIDE, t[i]) || (has(HIDE_IMG, t[i]) && (isImg(t[i + 1]) || THE.has(t[i + 1]))));
+  const shows = i => !not(i) && (has(STRONG, t[i]) || ((has(SHOW, t[i]) || has(WANT, t[i])) && imgAfter(i) > 0));
+  const isCmd = i => hides(i) || has(DRAW, t[i]) || has(BACK, t[i]) || shows(i);
   for (let i = 0; i < t.length; i++) {
     const w = t[i], n = num(w);
-    if (has(SHOW, w)) {
-      let j = i + 1;
-      while (FILL.has(t[j])) j++;
-      if (!IMG.has(t[j])) continue;
-      j++;
+    if (hides(i)) {
+      const named = isImg(t[i + 1]) || THE.has(t[i + 1]), q = [];
+      let j = i + (named ? 2 : 1);
+      if (ALL.has(t[i + 1]) || (named && ALL.has(t[j]))) out.push({ kind: 'hide', arg: 'all' });
+      else {
+        if (named) while (j < t.length && q.length < 2 && !STOP.has(t[j]) && !isCmd(j)) q.push(t[j++]);
+        // A bare "اخفي" may still be followed by "الكل" or a name; "اخفيها" is complete.
+        out.push({ kind: 'hide', arg: q.join(' ') || 'last', open: j >= t.length && (named || /(في|hide)$/.test(w)) });
+      }
+      i = Math.max(i, j - 1);
+    } else if (shows(i)) {
+      let j = imgAfter(i), the = false;
+      if (j < 0) { j = i + 1; while (FILL.has(t[j])) j++; }
+      else { the = THE.has(t[j]); j++; }
       while (FILL.has(t[j])) j++;
       const q = [];
       while (j < t.length && q.length < 3 && !STOP.has(t[j]) && !isCmd(j)) { q.push(raw[j].replace(/[.,،؟?!؛]/g, '').replace(/^لل/, 'ال')); hot.add(j++); }
       if (q.length) out.push({ kind: 'show', arg: q.join(' '), open: j >= t.length && q.length < 3 });
+      else if (the) out.push({ kind: 'back', arg: '', open: j >= t.length });
       i = j - 1;
-    } else if (has(HIDE, w)) {
-      out.push({ kind: 'hide', arg: ALL.has(t[i + 1]) ? 'all' : 'last' });
     } else if (has(BACK, w)) {
       out.push({ kind: 'back', arg: '' });
     } else if (has(DRAW, w)) {
@@ -149,7 +177,7 @@ function parse(text) {
         out.push({ kind: 'draw', arg: t[j] }); hot.add(j); i = j;
       }
     } else if (n !== undefined && n <= 100 && (w.includes('%') || PCT.has(t[i + 1]))) {
-      out.push({ kind: 'pct', arg: String(n) }); hot.add(i);
+      out.push({ kind: 'pct', arg: String(Math.min(100, n + (/^و\D/.test(w) && UNIT[t[i - 1]] || 0))) }); hot.add(i);
     } else if (icon(w)) {
       out.push({ kind: 'aside', arg: w }); hot.add(i);
     }
@@ -167,7 +195,7 @@ const svg = (inner, box = '0 0 64 64', cls = 'ink') => {
 const sketch = d => svg(`<path pathLength="1" d="${d}"/>`);
 function leave(el) { el.classList.add('out'); setTimeout(() => el.remove(), 300); }
 function add(...nodes) {
-  const it = { el: document.createElement('div') };
+  const it = { el: document.createElement('div'), label: '' };
   it.el.className = 'item'; it.el.append(...nodes);
   return place(it);
 }
@@ -186,9 +214,9 @@ function drop(it) {
 function hide(which) {
   pending.forEach(p => p.cancelled = true);
   const had = pending.size; pending.clear();
-  if (which === 'last' && had) return setStatus('');
-  const gone = which === 'all' ? [...items] : items.slice(-1);
-  if (gone.length) hidden = gone.map(i => i.el);
+  if (which !== 'all' && had) return setStatus('');
+  const gone = which === 'all' ? [...items] : [(which !== 'last' && items.find(i => i.label && (i.label.includes(plain(which)) || plain(which).includes(i.label)))) || items.at(-1)].filter(Boolean);
+  if (gone.length) hidden = gone.map(i => ({ el: i.el, label: i.label }));
   gone.forEach(drop);
 }
 let side = 0;
@@ -241,7 +269,7 @@ function show(q) {
         a.href = hit.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `ويكيبيديا: ${hit.title}`;
         s.append(a); nodes.push(s);
       }
-      job.item = add(...nodes); setStatus('');
+      job.item = add(...nodes); job.item.label = plain(q); setStatus(`فهمت: صورة ${q}`);
     } catch { if (!job.cancelled) setStatus('تعذّر تحميل الصورة. تأكد من الإنترنت.', true); }
     finally { pending.delete(job); }
   })();
@@ -251,7 +279,7 @@ function show(q) {
 function run(c) {
   if (c.kind === 'show') return show(c.arg);
   if (c.kind === 'hide') return void hide(c.arg);
-  if (c.kind === 'back') { const els = hidden; hidden = []; return void setTimeout(() => els.forEach(el => place({ el })), 320); }
+  if (c.kind === 'back') { const els = hidden; hidden = []; return void setTimeout(() => els.forEach(place), 320); }
   if (c.kind === 'aside') return void aside(c.arg);
   let it;
   if (c.kind === 'draw') { const d = icon(c.arg); if (!d) return show(c.arg); it = add(sketch(d)); }
@@ -260,18 +288,26 @@ function run(c) {
   return { remove: () => drop(it) };
 }
 /* Speech results are revised while talking: run each command once, replace it if its wording grew. */
-function handle(seg, text, final) {
+function handle(seg, text, final, paused) {
   clearTimeout(seg.timer);
   const { out } = parse(text), count = {};
   let waiting = false;
   for (const c of out) {
     const slot = c.kind + (count[c.kind] = (count[c.kind] || 0) + 1), old = seg.done[slot];
     if (old?.arg === c.arg) continue;
+    // Safari keeps one long result: talk after a pause must not change a picture already shown.
+    if (old?.locked && c.arg.startsWith(old.arg)) continue;
     if (c.open && !final) { waiting = true; break; }
     if (old?.handle) old.handle.remove();
-    seg.done[slot] = { arg: c.arg, handle: run(c) };
+    seg.done[slot] = { arg: c.arg, locked: paused && c.kind === 'show', handle: run(c) };
   }
-  if (waiting) seg.timer = setTimeout(() => handle(seg, text, true), 800);
+  if (waiting) seg.timer = setTimeout(() => handle(seg, text, true, true), 800);
+}
+
+/* The recogniser offers several guesses: take the first one that contains a command. */
+function best(result) {
+  const all = Array.from(result, a => a.transcript).filter(Boolean);
+  return all.find(x => parse(x).out.some(c => c.kind !== 'aside')) || all[0] || '';
 }
 
 /* ---------- Live caption ---------- */
@@ -304,12 +340,12 @@ function stop(msg, err) {
 }
 function listen() {
   const segs = {}, r = rec = new SR();
-  r.lang = $('lang').value; r.interimResults = true;
+  r.lang = $('lang').value; r.interimResults = true; r.maxAlternatives = 5;
   r.continuous = !/Android/i.test(navigator.userAgent); // Android repeats results in continuous mode
   r.onresult = e => {
     let live = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
-      const seg = segs[i] ||= { done: {} }, text = e.results[i][0].transcript, final = e.results[i].isFinal;
+      const seg = segs[i] ||= { done: {} }, text = best(e.results[i]), final = e.results[i].isFinal;
       if (seg.closed) continue;
       handle(seg, text, final);
       if (final) { seg.closed = true; commit(text); } else live += ` ${text}`;
