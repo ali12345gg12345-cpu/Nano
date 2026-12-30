@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دليل المساعد الصوتي</title>
+<style>body{font:18px/1.9 "Segoe UI",Tahoma,sans-serif;max-width:46em;margin:auto;padding:2em 1.2em;color:#14141a}h1,h2{line-height:1.4}h2{margin-top:2em}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d5d7e0;padding:.5em .8em;text-align:start}code,pre{background:#f1f2f6;border-radius:6px;padding:.1em .4em}pre{padding:1em;white-space:pre-wrap}a{color:#2f51c4}</style></head><body>
+<h1>دليل المساعد الصوتي</h1>
+<h2>التشغيل على اللابتوب</h2>
+<ol><li>فك ضغط الملف كامل. لا تشغّله من داخل ملف ZIP.</li>
+<li>ثبّت <a href="https://www.google.com/chrome/">Google Chrome</a> و<a href="https://www.python.org/downloads/">Python</a>. على Windows فعّل <b>Add to PATH</b> وقت التثبيت.</li>
+<li>على Windows اضغط مرتين على <code>start-windows.bat</code>. على Mac اضغط يمين على <code>start-mac.command</code> واختار فتح.</li>
+<li>تفتح الصفحة بـChrome. اضغط <b>ابدأ الاستماع</b> واختار <b>سماح</b>.</li>
+<li>خلي النافذة السوداء مفتوحة طول العرض، وسدها من تخلص.</li></ol>
+<p>لازم إنترنت، لأن Chrome يرسل الصوت لخدمة Google حتى يحوّله إلى نص. كلمات البحث عن الصور تروح لويكيبيديا.</p>
+<h2>الأوامر</h2>
+<table><tr><th>تگول</th><th>يصير</th></tr>
+<tr><td>اعرض لي أربع بطاقات</td><td>4 بطاقات ملونة</td></tr><tr><td>اعرض صورة القمر</td><td>تطلع صورة</td></tr>
+<tr><td>اخفيها / اخفي الكل / رجعها</td><td>إخفاء وإرجاع</td></tr><tr><td>سبعين بالمية من الناس</td><td>دائرة نسبة</td></tr>
+<tr><td>ارسم مخطط 20 40 60</td><td>أعمدة بيانية</td></tr><tr><td>ارسم قلب</td><td>رسمة</td></tr>
+<tr><td>اكو ثلاث خطوات، ثم: أولاً الفكرة</td><td>قائمة تنكشف</td></tr><tr><td>امسح كل شيء</td><td>تنمسح الشاشة</td></tr></table>
+<p>بالكيبورد: السهم اليمين للمشهد التالي، واليسار للسابق (بالعرض المحضّر)، و<code>F</code> ملء الشاشة، و<code>C</code> مسح، و<code>M</code> المايك.</p>
+<h2>تجهيز عرض بمشاهد وصور</h2>
+<ol><li>انسخ <code>docs/examples/iraqi-template.json</code> إلى مجلد <code>live</code> وسمّه <code>deck.json</code>.</li>
+<li>حط صورك بمجلد <code>live/assets</code>، بأسماء إنكليزية بدون فراغات.</li>
+<li>افتح <code>deck.json</code> وبدّل العبارات (<code>say</code>) والمحتوى (<code>show</code>). كل الأنواع مشروحة بملف <code>docs/deck-format.md</code>. التصويت بالباركود ما يشتغل بهاي النسخة.</li>
+<li>حدّث الصفحة.</li></ol>
+<p>أو افتح المجلد بـClaude Code والصق هذا:</p>
+<pre>اقرأ GUIDE.html و docs/deck-format.md. جهّزلي عرض بملف live/deck.json من صوري ونقاطي، واربط كل مشهد بعبارة عراقية أگولها. اختبره، وانطيني ورقة بالعبارات.</pre>
+<h2>الملفات</h2>
+<table><tr><td><code>live/</code></td><td>المساعد الصوتي</td></tr><tr><td><code>commands.js</code></td><td>فهم الأوامر العراقية والبحث عن الصور. لا تحذفه</td></tr><tr><td><code>index.html</code></td><td>النسخة الأولى (السبورة الخضراء)</td></tr><tr><td><code>start*</code></td><td>ملفات التشغيل</td></tr><tr><td><code>docs/</code></td><td>شرح المشاهد وأمثلة</td></tr></table>
+<h2>الحقوق</h2><p>مجلدا <code>live</code> و<code>docs</code> مبنيان على <a href="https://github.com/majedphotos/majed-plugins/tree/main/live-stage">السبورة اللايف</a> لماجد الزعابي، بترخيص MIT. خلي ملف الترخيص ويّا النسخة إذا نقلتها أو شاركتها.</p>
+</body></html>

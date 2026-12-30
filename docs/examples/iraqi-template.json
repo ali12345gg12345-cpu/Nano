@@ -1,0 +1,10 @@
+{
+  "title": "عنوان عرضك",
+  "dialect": "عراقية",
+  "scenes": [
+    {"id": "open", "note": "الافتتاح", "say": ["هلا بيكم", "السلام عليكم"], "show": {"t": "title", "text": "عنوان عرضك", "sub": "اسمك"}},
+    {"id": "photo", "note": "صورة", "say": ["خلونا نشوف النتائج"], "show": {"t": "image", "src": "assets/my-photo.jpg", "caption": "النتائج"}},
+    {"id": "points", "note": "النقاط", "say": ["عندنا ثلاث نقاط"], "show": {"t": "list", "title": "النقاط", "reveal": true, "items": ["الفكرة", "التنفيذ", "الكلفة"]}},
+    {"id": "end", "note": "الختام", "say": ["شكرا لاستماعكم"], "show": {"t": "title", "text": "شكراً لكم"}}
+  ]
+}
