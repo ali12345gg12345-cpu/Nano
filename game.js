@@ -127,15 +127,15 @@ const ICON = {
   hard: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M15 8h30v14q0 16-15 18-15-2-15-18z" fill="#ffd21f"/><path d="M34 8h11v14q0 16-15 18 8-12 4-32z" fill="#c79c00"/><path d="M26 39h8v8h-8zM18 47h24v7H18z" fill="#fff"/><path d="M15 12H6q0 14 11 15M45 12h9q0 14-11 15" fill="none" stroke="#ffd21f" stroke-width="4"/></svg>`
 };
 const ROUND = [
-  { k: "know", t: "ماذا تعرف", n: [4, 2, 6], r: "كل لاعب يقول إجابة وحدة بدوره وبدون وقت. الحكم يحدد الإجابة من القائمة أو يعطي سترايك، وثلاث سترايكات تعطي النقطة للخصم." },
-  { k: "auction", t: "المزاد", n: [3, 2, 5], r: "زايدوا على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد قبل ثلاث سترايكات، وإلا النقطة للخصم. وعداد الثلاثين ثانية اختياري.", c: "زايد على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد خلال 30 ثانية، وإلا النقطة للخصم." },
+  { k: "know", t: "ماذا تعرف", n: [4, 2, 6], r: "كل لاعب يقول إجابة وحدة بدوره وبدون وقت. الحكم يحدد الإجابة من القائمة أو يعطي سترايك، وثلاث سترايكات تعطي النقطة للخصم. واللي يفوز بدون ولا سترايك ياخذ نقطتين." },
+  { k: "auction", t: "المزاد", n: [3, 2, 5], r: "زايدوا على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد قبل ثلاث سترايكات، وإلا النقطة للخصم. وعداد الثلاثين ثانية اختياري. إذا جاب من 10 إلى 19 ياخذ نقطتين، ومن 20 إلى 29 ثلاث نقاط، و30 وفوق 4 نقاط.", c: "زايد على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد خلال 30 ثانية، وإلا النقطة للخصم. إذا جاب من 10 إلى 19 ياخذ نقطتين، ومن 20 إلى 29 ثلاث نقاط، و30 وفوق 4 نقاط." },
   { k: "bell", t: "الجرس", n: [10, 6, 15], r: "الحكم يضغط اسم أول واحد دق، ثم يلمس الإجابة اللي اختارها. إذا غلط، تروح الفرصة للثاني.", c: "أول واحد يضغط يجاوب. إذا غلط، تروح الفرصة للثاني. وتقدر تضغط قبل ما يكمل السؤال." },
-  { k: "story", t: "القصة", n: [3, 2, 5], r: "قصة حقيقية تنحكى سطر سطر من الأصعب للأسهل. الحكم يكشف السطر التالي، واللي يعرف صاحب القصة أول يدق.", c: "قصة حقيقية تظهر سطر سطر من الأصعب للأسهل. اضغط أول ما تعرف صاحبها، قبل الكمبيوتر." },
-  { k: "career", t: "التعويض", n: [5, 3, 8], r: "أندية اللاعب بالترتيب، واللي يعرفه أول يدق ويقول اسمه." },
+  { k: "story", t: "القصة", n: [3, 2, 5], r: "قصة حقيقية تنحكى سطر سطر من الأصعب للأسهل. الحكم يكشف السطر التالي، واللي يعرف صاحب القصة أول يدق. من أول تلميح 3 نقاط، من الثاني نقطتين، وبعده نقطة.", c: "قصة حقيقية تظهر سطر سطر من الأصعب للأسهل. اضغط أول ما تعرف صاحبها، قبل الكمبيوتر. من أول تلميح 3 نقاط، من الثاني نقطتين، وبعده نقطة." },
+  { k: "career", t: "التعويض", n: [5, 3, 8], r: "أندية اللاعب بالترتيب، واللي يعرفه أول يدق ويقول اسمه. إذا جاوب قبل ما تكمل المسيرة ياخذ نقطتين، والحكم يختار النقاط بالزر.", c: "أندية اللاعب تظهر بالترتيب، واضغط أول ما تعرفه. إذا جاوبت قبل ما تكمل المسيرة تاخذ نقطتين." },
   { k: "hard", t: "المستحيل", n: [5, 5, 5], r: "تعادل! أسئلة شبه مستحيلة، وأول واحد يجاوب صح ياخذ الفوز." }
 ];
 
-const LAST = ROUND.length - 1; /* فقرة المستحيل، للتعادل فقط */
+const CAR = ROUND.findIndex(r => r.k === "career"), LAST = ROUND.length - 1; /* فقرة المستحيل، للتعادل فقط */
 
 /* ---------- المباراة ---------- */
 let M = null, Q = null;
@@ -200,7 +200,7 @@ function home() {
   <fieldset><legend>طول المباراة</legend><div class="opts">${opt("len", 0, s.len, "كاملة", "25 سؤال")}${opt("len", 1, s.len, "سريعة", "15 سؤال")}${opt("len", 2, s.len, "طويلة", "39 سؤال، أكثر في كل فقرة")}</div></fieldset>
   <div class="acts"><button class="go">ابدأ المباراة</button>${old ? `<button type="button" class="alt" data-do="load">كمّل ${esc(old.names[0])} ضد ${esc(old.names[1])}</button>` : ""}</div></div></form>
   <section class="rules"><div class="wrap"><h2>الفقرات</h2><ol>${ROUND.slice(0, LAST).map(r => `<li>${ICON[r.k]}<b>${r.t}</b>${r.r}</li>`).join("")}</ol></div></section>
-  <footer><div class="wrap">لعبة معجبين غير رسمية، مستوحاة من فقرات برنامج «تحدي الثلاثين» لمساعد الفوزان. كل سؤال بنقطة، والتعادل تحسمه أسئلة المستحيل.</div></footer>`, "home");
+  <footer><div class="wrap">لعبة معجبين غير رسمية، مستوحاة من فقرات برنامج «تحدي الثلاثين» لمساعد الفوزان. بعض الفقرات فيها نقاط إضافية، والتعادل تحسمه أسئلة المستحيل.</div></footer>`, "home");
   const sync = () => { const m = $("setup").mode.value; $("lvlbox").hidden = m !== "cpu"; $("n1box").hidden = m === "cpu"; };
   $("setup").onchange = sync; sync();
   $("setup").onsubmit = e => {
@@ -221,7 +221,7 @@ function intro() {
 }
 function ask() {
   clear(); mark(); save();
-  Q = { it: items(), first: (M.lead + M.q + M.r) % 2, out: -1, done: false };
+  Q = { it: items(), first: (M.lead + M.q + M.r) % 2, out: -1, got: 0, pts: 1, done: false };
   [know, auction, bell, bell, bell, bell][M.r]();
 }
 /* تخطي: سؤال جديد من نفس الفقرة بدال الحالي، بدون نقطة ونفس رقم السؤال */
@@ -232,24 +232,37 @@ function swap() {
   M.set[M.r][M.q] = pick("LLBSCH"[M.r], pool, 1)[0];
   ask();
 }
+/* كم نقطة يستاهل اللاعب p على السؤال الحالي */
+const tier = n => n >= 30 ? 4 : n >= 20 ? 3 : n >= 10 ? 2 : 1;
+function worth(p) {
+  const k = ROUND[M.r].k;
+  if (k === "know") return Q.str[p] ? 1 : 2;
+  if (k === "auction") return p === Q.by ? tier(Q.bid) : 1;
+  if (k === "story") return Math.max(1, 4 - Math.max(1, Q.shown));
+  if (k === "career") return host() ? Q.pts : Q.shown < Q.parts.length ? 2 : 1;
+  return 1;
+}
+const ptsText = n => ["", "نقطة", "نقطتين", "3 نقاط", "4 نقاط"][n];
+const byPts = n => (n > 2 ? "بـ" : "ب") + ptsText(n);
+const ptsBtns = () => `<div class="fix"><span>كم ياخذ اللي يجاوب؟</span>${[1, 2].map(n => `<button data-do="pts" data-n="${n}" aria-pressed="${Q.pts === n}">${ptsText(n)}</button>`).join("")}</div>`;
+function award(p) { if (Q.out >= 0) M.sc[Q.out][M.r] -= Q.got; Q.out = p; Q.got = p < 0 ? 0 : worth(p); if (p >= 0) M.sc[p][M.r] += Q.got; }
 /* نهاية السؤال: p = الفائز أو -1 */
 function finish(p, why) {
-  clear(); Q.done = true; Q.out = p;
-  if (p >= 0) M.sc[p][M.r]++;
+  clear(); Q.done = true; award(p);
   stepOn(); snd(p < 0 ? "no" : "yes"); board(p);
   const list = Q.it.a instanceof Array;
   const body = list
     ? `<p class="tag">كل الإجابات، والملوّن هو اللي انقال</p><ul class="chips">${Q.it.a.map((s, i) => `<li class="${Q.said[i] !== undefined ? "s" + Q.said[i] : ""}">${esc(name(s))}</li>`).join("")}</ul>`
     : `<p class="tag">الإجابة</p><p class="qq" style="min-height:0">${esc(name(Q.it.a))}</p>${Q.it.x ? `<p>${esc(Q.it.x)}</p>` : ""}${Q.it.c ? `<ol class="path">${Q.it.c.map(c => `<li>${esc(c)}</li>`).join("")}</ol>` : ""}${Q.it.s ? `<ol class="story">${Q.it.s.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}`;
   screen(`${head()}<div class="res ${p < 0 ? "" : "w" + p}" id="res"></div><button class="go" data-do="next" id="next">التالي</button>${Q.it.q ? `<p><b>${esc(Q.it.q)}</b></p>` : ""}${body}
-  <div class="fix"><span>مو راضين عن التحكيم؟ النقطة لصالح</span>${[0, -1, 1].map(i => `<button data-do="fix" data-p="${i}">${i < 0 ? "ولا أحد" : esc(M.names[i])}</button>`).join("")}</div>`);
+  <div class="fix"><span>مو راضين عن التحكيم؟ النقطة لصالح</span>${[0, -1, 1].map(i => `<button data-do="fix" data-p="${i}">${i < 0 ? "ولا أحد" : esc(M.names[i])}</button>`).join("")}</div>${M.r === CAR && host() ? ptsBtns() : ""}`);
   Q.why = why.trim(); showRes(); $("next").focus({ preventScroll: true });
 }
 function showRes() {
   const p = Q.out;
   $("res").className = "res" + (p < 0 ? "" : " w" + p);
-  $("res").innerHTML = `<h2>${p < 0 ? "ما أحد أخذ النقطة" : "النقطة لصالح " + esc(M.names[p])}</h2><p>${esc(Q.why)}</p>`;
-  document.querySelectorAll(".fix button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === p));
+  $("res").innerHTML = `<h2>${p < 0 ? "ما أحد أخذ النقطة" : (Q.got > 1 ? ptsText(Q.got) : "النقطة") + " لصالح " + esc(M.names[p])}</h2><p>${esc(Q.why)}</p>`;
+  document.querySelectorAll("[data-do=fix]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === p));
 }
 /* نحفظ المؤشر على السؤال التالي حتى لو انقفلت الصفحة هنا */
 function stepOn() { const n = { ...M, q: M.q + 1 }; mem.set("t30match", n); }
@@ -354,7 +367,7 @@ function bidTurn() {
     bid(Math.min(Q.cap, Q.bid + (Q.bid ? int(1, 2) : int(2, 4))));
   });
 }
-function num() { $("num").textContent = Q.n; $("bid").textContent = `أجيب ${Q.n}`; }
+function num() { $("num").textContent = Q.n; $("bid").textContent = `أجيب ${Q.n}` + (tier(Q.n) > 1 ? `، ${byPts(tier(Q.n))}` : ""); }
 function bid(n) {
   Q.bid = n; Q.by = Q.turn; snd("bid");
   msg(`${M.names[Q.by]} يقول: أجيب ${n}.`);
@@ -403,7 +416,8 @@ function rivals() {
   const c = new Set(Q.it.c);
   return mix(CAREER.filter(x => x !== Q.it)).map(x => ({ n: name(x.a), s: new Set(x.c.filter(t => c.has(t))).size })).sort((a, b) => b.s - a.s).slice(0, 7).sort(() => Math.random() - .5).slice(0, 3).map(x => x.n);
 }
-function lineBtn() { const b = $("line"); if (b) b.hidden = Q.shown >= Q.parts.length; }
+function worthLine() { const e = $("worth"); if (e) e.textContent = `الجواب الحين ${byPts(worth(0))}`; }
+function lineBtn() { worthLine(); const b = $("line"); if (b) b.hidden = Q.shown >= Q.parts.length; }
 function opts() {
   $("chips").innerHTML = Q.opts.map((o, i) => `<button data-do="opt" data-i="${i}" class="${Q.miss.includes(i) ? "miss" : Q.reveal && o === name(Q.it.a) ? "hit" : ""}" ${Q.miss.includes(i) ? "disabled" : ""}>${esc(o)}</button>`).join("");
   $("show").textContent = Q.reveal ? "خبّي الجواب" : "شوف الجواب";
@@ -412,10 +426,11 @@ function bellView() {
   const c = Q.it.c, hid = i => i >= Q.shown ? "h" : "";
   const keys = matchMedia("(hover:hover) and (pointer:fine)").matches;
   const q = c ? `<h2 class="qq" style="min-height:0;font-family:inherit">مين اللاعب؟</h2><ol class="path" id="parts">${c.map((s, i) => `<li class="${hid(i)}">${esc(s)}</li>`).join("")}</ol>`
-    : Q.it.s ? `<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><ol class="story" id="parts">${Q.it.s.map((s, i) => `<li class="${hid(i)}">${esc(s)}</li>`).join("")}</ol>${host() ? `<button class="alt" data-do="line" id="line">كمّل القصة</button>` : ""}`
+    : Q.it.s ? `<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><ol class="story" id="parts">${Q.it.s.map((s, i) => `<li class="${hid(i)}">${esc(s)}</li>`).join("")}</ol><p class="tag" id="worth"></p>${host() ? `<button class="alt" data-do="line" id="line">كمّل القصة</button>` : ""}`
     : `<h2 class="qq" id="parts" style="font-family:inherit">${Q.parts.map((w, i) => `<i class="${hid(i)}">${esc(w)}</i>`).join(" ")}</h2>`;
   const btn = p => `<button class="buzz b${p}" data-do="buzz" data-p="${p}" ${Q.tried[p] ? "disabled" : ""}>${esc(M.names[p])}${keys ? `<small>${cpu() ? "زر المسافة" : p ? "حرف A" : "حرف L"}</small>` : ""}</button>`;
-  screen(`${head()}${q}${MSG}<div id="ctl">${`<div class="two ${cpu() ? "solo" : "ref"}">${btn(0)}${cpu() ? "" : btn(1)}</div>`}</div>${host() ? `${bar(`<button class="alt" data-do="show" id="show"></button> `)}<button class="alt" data-do="none">ما أحد عرفها</button>` : `<button class="alt" data-do="skip" ${Q.tried[0] ? "hidden" : ""}>✗ ما أعرفها</button>`}`);
+  screen(`${head()}${q}${MSG}<div id="ctl">${`<div class="two ${cpu() ? "solo" : "ref"}">${btn(0)}${cpu() ? "" : btn(1)}</div>`}</div>${c && host() ? ptsBtns() : ""}${host() ? `${bar(`<button class="alt" data-do="show" id="show"></button> `)}<button class="alt" data-do="none">ما أحد عرفها</button>` : `<button class="alt" data-do="skip" ${Q.tried[0] ? "hidden" : ""}>✗ ما أعرفها</button>`}`);
+  worthLine();
   if (host()) { peek(); opts(); lineBtn(); }
 }
 function go() {
@@ -423,7 +438,7 @@ function go() {
   if (host()) return;
   (function more() {
     if (Q.shown < Q.parts.length) {
-      $("parts").children[Q.shown].className = ""; Q.shown++; bot();
+      $("parts").children[Q.shown].className = ""; Q.shown++; worthLine(); bot();
       after(Q.it.c ? 1500 : Q.it.s ? 5000 : 210, more);
     } else { bot(); }
   })();
@@ -475,7 +490,12 @@ const ACT = {
   again() { const { mode, lvl, len, names } = M; build({ mode, lvl, len, names }); save(); intro(); },
   pause() { pause(true); }, resume() { pause(false); },
   mute() { mute = !mute; mem.set("t30mute", mute); $("mute").textContent = mute ? "شغّل الصوت" : "طفّي الصوت"; },
-  fix(b) { if (Q.out >= 0) M.sc[Q.out][M.r]--; Q.out = +b.dataset.p; if (Q.out >= 0) M.sc[Q.out][M.r]++; stepOn(); board(Q.out); showRes(); },
+  pts(b) {
+    Q.pts = +b.dataset.n;
+    document.querySelectorAll("[data-do=pts]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.n === Q.pts));
+    if (Q.done) { award(Q.out); stepOn(); board(Q.out); showRes(); }
+  },
+  fix(b) { award(+b.dataset.p); stepOn(); board(Q.out); showRes(); },
   strike(b) { strike(+b.dataset.p, ""); },
   peek() { mem.set("t30peek", !mem.get("t30peek", true)); peek(); },
   undo() { if (Q.prev === null) return; Q.str[Q.prev]--; msg(`انشال السترايك عن ${M.names[Q.prev]}.`); const p = Q.prev; Q.prev = null; if (Q.type === "auction") { board(p, Q.str); undoBtn(); } else { Q.turn = p; knowTurn(); } },
