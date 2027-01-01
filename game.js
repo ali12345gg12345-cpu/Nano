@@ -36,7 +36,7 @@ let known;
 function isKnown(t) {
   if (!known) {
     known = new Set();
-    const B = typeof LISTS !== "undefined" ? [LISTS, BUZZ, HARD, CAREER] : Object.values(require("./questions.js"));
+    const B = typeof LISTS !== "undefined" ? [LISTS, BUZZ, HARD, CAREER, STORY] : Object.values(require("./questions.js"));
     for (const x of B.flat().flatMap(q => q.a)) { const { f, l } = forms(x); f.forEach(v => known.add(v)); if (l) known.add(l); }
   }
   return known.has(t);
@@ -123,15 +123,19 @@ const ICON = {
   auction: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="m32 27 22 21-5 6-23-20z" fill="#ffb35c"/><path d="m17 25 17-17 11 11-17 17z" fill="#fff"/><path d="m14 22 5-3 15 15-3 5zM31 5l5-2 15 15-3 5z" fill="#ffd21f"/><path d="M5 50h27v6H5z" fill="#0b3a24"/></svg>`,
   bell: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M5 46h50v8H5z" fill="#0b3a24"/><path d="M9 44a21 21 0 0 1 42 0z" fill="#ffd21f"/><path d="M36 24q11 6 11 20h4a21 21 0 0 0-15-20z" fill="#c79c00"/><path d="M25 13h10v8H25z" fill="#fff"/></svg>`,
   career: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 47Q8 22 28 27t20-16" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/><circle cx="12" cy="48" r="8" fill="#2046d8"/><circle cx="29" cy="27" r="8" fill="#ffd21f"/><circle cx="48" cy="11" r="8" fill="#ff7a1a"/></svg>`,
+  story: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M5 12q14-5 25 3v37q-11-8-25-3z" fill="#fff"/><path d="M55 12q-14-5-25 3v37q11-8 25-3z" fill="#dfeae3"/><path d="M11 21q7-2 13 1M11 29q7-2 13 1M11 37q7-2 13 1" fill="none" stroke="#1b7845" stroke-width="3"/><path d="M38 8h9v24l-4.500-5-4.500 5z" fill="#d9232b"/></svg>`,
   hard: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M15 8h30v14q0 16-15 18-15-2-15-18z" fill="#ffd21f"/><path d="M34 8h11v14q0 16-15 18 8-12 4-32z" fill="#c79c00"/><path d="M26 39h8v8h-8zM18 47h24v7H18z" fill="#fff"/><path d="M15 12H6q0 14 11 15M45 12h9q0 14-11 15" fill="none" stroke="#ffd21f" stroke-width="4"/></svg>`
 };
 const ROUND = [
   { k: "know", t: "ماذا تعرف", n: [4, 2, 6], r: "كل لاعب يقول إجابة وحدة بدوره وبدون وقت. الحكم يحدد الإجابة من القائمة أو يعطي سترايك، وثلاث سترايكات تعطي النقطة للخصم." },
   { k: "auction", t: "المزاد", n: [3, 2, 5], r: "زايدوا على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد قبل ثلاث سترايكات، وإلا النقطة للخصم. وعداد الثلاثين ثانية اختياري.", c: "زايد على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد خلال 30 ثانية، وإلا النقطة للخصم." },
   { k: "bell", t: "الجرس", n: [10, 6, 15], r: "الحكم يضغط اسم أول واحد دق، ثم يلمس الإجابة اللي اختارها. إذا غلط، تروح الفرصة للثاني.", c: "أول واحد يضغط يجاوب. إذا غلط، تروح الفرصة للثاني. وتقدر تضغط قبل ما يكمل السؤال." },
+  { k: "story", t: "القصة", n: [3, 2, 5], r: "قصة حقيقية تنحكى سطر سطر من الأصعب للأسهل. الحكم يكشف السطر التالي، واللي يعرف صاحب القصة أول يدق.", c: "قصة حقيقية تظهر سطر سطر من الأصعب للأسهل. اضغط أول ما تعرف صاحبها، قبل الكمبيوتر." },
   { k: "career", t: "التعويض", n: [5, 3, 8], r: "أندية اللاعب بالترتيب، واللي يعرفه أول يدق ويقول اسمه." },
   { k: "hard", t: "المستحيل", n: [5, 5, 5], r: "تعادل! أسئلة شبه مستحيلة، وأول واحد يجاوب صح ياخذ الفوز." }
 ];
+
+const LAST = ROUND.length - 1; /* فقرة المستحيل، للتعادل فقط */
 
 /* ---------- المباراة ---------- */
 let M = null, Q = null;
@@ -139,7 +143,7 @@ const cpu = () => M.mode === "cpu", host = () => M.mode !== "cpu";
 const LVL = [{ know: .4, cap: 5, hit: .5, wait: [4500, 9000] }, { know: .6, cap: 8, hit: .7, wait: [2500, 6000] }, { know: .85, cap: 11, hit: .88, wait: [900, 3200] }];
 const lvl = () => LVL[M.lvl];
 const total = p => M.sc[p].reduce((a, b) => a + b, 0);
-const items = () => [LISTS, LISTS, BUZZ, CAREER, HARD][M.r][M.set[M.r][M.q]];
+const items = () => [LISTS, LISTS, BUZZ, STORY, CAREER, HARD][M.r][M.set[M.r][M.q]];
 
 function pick(key, pool, n) {
   const seen = mem.get("t30seen", {}), s = seen[key] || [];
@@ -148,15 +152,17 @@ function pick(key, pool, n) {
   return fresh.slice(0, n);
 }
 function mark() {
-  const k = "LLBCH"[M.r], seen = mem.get("t30seen", {});
+  const k = "LLBSCH"[M.r], seen = mem.get("t30seen", {});
   seen[k] = [...new Set([...(seen[k] || []), M.set[M.r][M.q]])]; mem.set("t30seen", seen);
 }
 function build(o) {
   const n = ROUND.map(r => r.n[o.len]), ids = a => a.map((_, i) => i);
   const big = ids(LISTS).filter(i => LISTS[i].a.length >= 13), auc = pick("L", big, n[1]);
   const kn = pick("L", ids(LISTS).filter(i => !auc.includes(i)), n[0]);
-  M = { ...o, r: 0, q: 0, sc: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], set: [kn, auc, pick("B", ids(BUZZ), n[2]), pick("C", ids(CAREER), n[3]), pick("H", ids(HARD), n[4])], lead: int(0, 1) };
+  M = { ...o, r: 0, q: 0, sc: [ROUND.map(() => 0), ROUND.map(() => 0)], set: [kn, auc, pick("B", ids(BUZZ), n[2]), pick("S", ids(STORY), n[3]), pick("C", ids(CAREER), n[4]), pick("H", ids(HARD), n[5])], lead: int(0, 1) };
 }
+/* المباريات المحفوظة قبل إضافة فقرة القصة ترتيبها مختلف، فما تنفتح */
+const saved = () => { const m = mem.get("t30match", null); return m && m.set.length === ROUND.length ? m : null; };
 const save = () => mem.set("t30match", M);
 
 /* ---------- اللوحة ---------- */
@@ -179,10 +185,10 @@ const turnLine = (p, t) => { const e = $("turn"); e.textContent = t; e.style.set
 /* ---------- البداية ---------- */
 function home() {
   clear(); paused = false; $("pause").hidden = true; M = Q = null; board();
-  const s = mem.get("t30set", { mode: "host", names: ["", ""], lvl: 1, len: 0 }), old = mem.get("t30match", null);
+  const s = mem.get("t30set", { mode: "host", names: ["", ""], lvl: 1, len: 0 }), old = saved();
   const opt = (n, v, cur, t, d) => `<label><input type="radio" name="${n}" id="${n}-${v}" value="${v}" ${String(cur) === String(v) ? "checked" : ""}><b>${t}</b><span>${d}</span></label>`;
   const stripe = [...Array(12)].map((_, i) => `<path fill="${i % 2 ? "#218550" : "#1b7845"}" d="M${i * 100} 0h100v520h-100z"/>`).join("");
-  screen(`<section class="hero"><div class="wrap"><h1>تحدي الثلاثين</h1><p>مسابقة كرة قدم بأسئلة متوسطة إلى صعبة: أربع فقرات، لاعبين اثنين، وأنت الحكم.</p></div>
+  screen(`<section class="hero"><div class="wrap"><h1>تحدي الثلاثين</h1><p>مسابقة كرة قدم بأسئلة متوسطة إلى صعبة: خمس فقرات، لاعبين اثنين، وأنت الحكم.</p></div>
   <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stripe}<g fill="none" stroke="#fff" stroke-width="7" stroke-opacity=".9"><path d="M600 0V520M0 90H190V430H0M1200 90H1010V430H1200M0 180H75V340H0M1200 180H1125V340H1200M190 200q55 60 0 120M1010 200q-55 60 0 120"/><circle cx="600" cy="260" r="165"/></g>
   <circle cx="600" cy="260" r="122" fill="#0b3a24"/><circle cx="600" cy="260" r="108" fill="none" stroke="#ffffff40" stroke-width="12"/><path d="M600 152a108 108 0 1 1-93.5 162" fill="none" stroke="#ffd21f" stroke-width="12" stroke-linecap="round"/><text x="600" y="312" text-anchor="middle" font-family="Lalezar,Tahoma" font-size="150" fill="#fff">30</text>
   <svg x="775" y="150" width="230" height="210">${S0(10)}</svg><svg x="195" y="150" width="230" height="210">${S1(7)}</svg>
@@ -191,9 +197,9 @@ function home() {
   <fieldset><legend>طريقة اللعب</legend><div class="opts">${opt("mode", "host", s.mode === "cpu" ? "cpu" : "host", "لاعبين وأنت الحكم", "تحدد الإجابات وتعطي السترايكات بيدك في كل الفقرات، وبدون وقت.")}${opt("mode", "cpu", s.mode, "ضد الكمبيوتر", "تلعب لحالك وتختار قوة الخصم.")}</div></fieldset>
   <fieldset class="names"><legend>الأسماء</legend><label>الأزرق<input type="text" id="n0" maxlength="14" placeholder="اللاعب الأول" value="${esc(s.names[0])}"></label><label id="n1box">البرتقالي<input type="text" id="n1" maxlength="14" placeholder="اللاعب الثاني" value="${esc(s.names[1])}"></label></fieldset>
   <fieldset id="lvlbox"><legend>مستوى الكمبيوتر</legend><div class="opts">${opt("lvl", 0, s.lvl, "مشجع", "يغلط كثير ويتأخر بالجرس.")}${opt("lvl", 1, s.lvl, "محلل", "يعرف أغلب الإجابات.")}${opt("lvl", 2, s.lvl, "موسوعة", "سريع ونادراً يغلط.")}</div></fieldset>
-  <fieldset><legend>طول المباراة</legend><div class="opts">${opt("len", 0, s.len, "كاملة", "22 سؤال")}${opt("len", 1, s.len, "سريعة", "13 سؤال")}${opt("len", 2, s.len, "طويلة", "34 سؤال، أكثر في كل فقرة")}</div></fieldset>
+  <fieldset><legend>طول المباراة</legend><div class="opts">${opt("len", 0, s.len, "كاملة", "25 سؤال")}${opt("len", 1, s.len, "سريعة", "15 سؤال")}${opt("len", 2, s.len, "طويلة", "39 سؤال، أكثر في كل فقرة")}</div></fieldset>
   <div class="acts"><button class="go">ابدأ المباراة</button>${old ? `<button type="button" class="alt" data-do="load">كمّل ${esc(old.names[0])} ضد ${esc(old.names[1])}</button>` : ""}</div></div></form>
-  <section class="rules"><div class="wrap"><h2>الفقرات</h2><ol>${ROUND.slice(0, 4).map(r => `<li>${ICON[r.k]}<b>${r.t}</b>${r.r}</li>`).join("")}</ol></div></section>
+  <section class="rules"><div class="wrap"><h2>الفقرات</h2><ol>${ROUND.slice(0, LAST).map(r => `<li>${ICON[r.k]}<b>${r.t}</b>${r.r}</li>`).join("")}</ol></div></section>
   <footer><div class="wrap">لعبة معجبين غير رسمية، مستوحاة من فقرات برنامج «تحدي الثلاثين» لمساعد الفوزان. كل سؤال بنقطة، والتعادل تحسمه أسئلة المستحيل.</div></footer>`, "home");
   const sync = () => { const m = $("setup").mode.value; $("lvlbox").hidden = m !== "cpu"; $("n1box").hidden = m === "cpu"; };
   $("setup").onchange = sync; sync();
@@ -216,7 +222,7 @@ function intro() {
 function ask() {
   clear(); mark(); save();
   Q = { it: items(), first: (M.lead + M.q + M.r) % 2, out: -1, done: false };
-  [know, auction, bell, bell, bell][M.r]();
+  [know, auction, bell, bell, bell, bell][M.r]();
 }
 /* نهاية السؤال: p = الفائز أو -1 */
 function finish(p, why) {
@@ -226,7 +232,7 @@ function finish(p, why) {
   const list = Q.it.a instanceof Array;
   const body = list
     ? `<p class="tag">كل الإجابات، والملوّن هو اللي انقال</p><ul class="chips">${Q.it.a.map((s, i) => `<li class="${Q.said[i] !== undefined ? "s" + Q.said[i] : ""}">${esc(name(s))}</li>`).join("")}</ul>`
-    : `<p class="tag">الإجابة</p><p class="qq" style="min-height:0">${esc(name(Q.it.a))}</p>${Q.it.x ? `<p>${esc(Q.it.x)}</p>` : ""}${Q.it.c ? `<ol class="path">${Q.it.c.map(c => `<li>${esc(c)}</li>`).join("")}</ol>` : ""}`;
+    : `<p class="tag">الإجابة</p><p class="qq" style="min-height:0">${esc(name(Q.it.a))}</p>${Q.it.x ? `<p>${esc(Q.it.x)}</p>` : ""}${Q.it.c ? `<ol class="path">${Q.it.c.map(c => `<li>${esc(c)}</li>`).join("")}</ol>` : ""}${Q.it.s ? `<ol class="story">${Q.it.s.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}`;
   screen(`${head()}<div class="res ${p < 0 ? "" : "w" + p}" id="res"></div><button class="go" data-do="next" id="next">التالي</button>${Q.it.q ? `<p><b>${esc(Q.it.q)}</b></p>` : ""}${body}
   <div class="fix"><span>مو راضين عن التحكيم؟ النقطة لصالح</span>${[0, -1, 1].map(i => `<button data-do="fix" data-p="${i}">${i < 0 ? "ولا أحد" : esc(M.names[i])}</button>`).join("")}</div>`);
   Q.why = why.trim(); showRes(); $("next").focus({ preventScroll: true });
@@ -240,20 +246,20 @@ function showRes() {
 /* نحفظ المؤشر على السؤال التالي حتى لو انقفلت الصفحة هنا */
 function stepOn() { const n = { ...M, q: M.q + 1 }; mem.set("t30match", n); }
 function next() {
-  const sudden = M.r === 4 && total(0) !== total(1);
+  const sudden = M.r === LAST && total(0) !== total(1);
   if (!sudden && M.q + 1 < M.set[M.r].length) { M.q++; return ask(); }
   advance();
 }
 function advance() {
-  if (M.r < 3) { M.r++; M.q = 0; save(); return intro(); }
-  if (M.r === 3 && total(0) === total(1)) { M.r = 4; M.q = 0; save(); return intro(); }
+  if (M.r < LAST - 1) { M.r++; M.q = 0; save(); return intro(); }
+  if (M.r === LAST - 1 && total(0) === total(1)) { M.r = LAST; M.q = 0; save(); return intro(); }
   end();
 }
 function end() {
   clear(); mem.set("t30match", null); snd("end");
   const a = total(0), b = total(1), w = a === b ? -1 : a > b ? 0 : 1;
   board(w);
-  const rows = ROUND.map((r, i) => i < 4 || M.r === 4 ? `<tr><th>${r.t}</th><td>${M.sc[0][i]}</td><td>${M.sc[1][i]}</td></tr>` : "").join("");
+  const rows = ROUND.map((r, i) => i < LAST || M.r === LAST ? `<tr><th>${r.t}</th><td>${M.sc[0][i]}</td><td>${M.sc[1][i]}</td></tr>` : "").join("");
   screen(`<div class="res ${w < 0 ? "" : "w" + w} end"><h2>${w < 0 ? "تعادل!" : esc(M.names[w]) + " بطل التحدي"}</h2><p>${w < 0 ? "حتى المستحيل ما فرّق بينكم." : `الفارق ${Math.abs(a - b) === 1 ? "نقطة وحدة" : Math.abs(a - b) === 2 ? "نقطتين" : Math.abs(a - b) + (Math.abs(a - b) < 11 ? " نقاط" : " نقطة")}.`}</p></div>
   <table><thead><tr><th>الفقرة</th><th>${esc(M.names[0])}</th><th>${esc(M.names[1])}</th></tr></thead><tbody>${rows}<tr><th>المجموع</th><td>${a}</td><td>${b}</td></tr></tbody></table>
   <div class="acts"><button class="go" data-do="again">مباراة جديدة بنفس الأسماء</button><button class="alt" data-do="home">غيّر الإعدادات</button></div>`);
@@ -378,8 +384,8 @@ function add(i) {
 
 /* ---------- الجرس والتعويض والمستحيل ---------- */
 function bell() {
-  const parts = Q.it.c || Q.it.q.split(" ");
-  Object.assign(Q, { type: "bell", parts, shown: host() ? parts.length : 0, who: -1, tried: [false, false], need: parts.length - (Q.it.c ? int(0, M.lvl) : 0), set: false });
+  const parts = Q.it.c || Q.it.s || Q.it.q.split(" ");
+  Object.assign(Q, { type: "bell", parts, shown: host() ? (Q.it.s ? 1 : parts.length) : 0, who: -1, tried: [false, false], need: parts.length - (Q.it.c || Q.it.s ? int(0, M.lvl) : 0), set: false });
   if (host()) Q.opts = mix([name(Q.it.a), ...(Q.it.o || rivals())]);
   Q.miss = []; Q.reveal = false;
   bellView(); msg(""); go();
@@ -389,6 +395,7 @@ function rivals() {
   const c = new Set(Q.it.c);
   return mix(CAREER.filter(x => x !== Q.it)).map(x => ({ n: name(x.a), s: new Set(x.c.filter(t => c.has(t))).size })).sort((a, b) => b.s - a.s).slice(0, 7).sort(() => Math.random() - .5).slice(0, 3).map(x => x.n);
 }
+function lineBtn() { const b = $("line"); if (b) b.hidden = Q.shown >= Q.parts.length; }
 function opts() {
   $("chips").innerHTML = Q.opts.map((o, i) => `<button data-do="opt" data-i="${i}" class="${Q.miss.includes(i) ? "miss" : Q.reveal && o === name(Q.it.a) ? "hit" : ""}" ${Q.miss.includes(i) ? "disabled" : ""}>${esc(o)}</button>`).join("");
   $("show").textContent = Q.reveal ? "خبّي الجواب" : "شوف الجواب";
@@ -397,10 +404,11 @@ function bellView() {
   const c = Q.it.c, hid = i => i >= Q.shown ? "h" : "";
   const keys = matchMedia("(hover:hover) and (pointer:fine)").matches;
   const q = c ? `<h2 class="qq" style="min-height:0;font-family:inherit">مين اللاعب؟</h2><ol class="path" id="parts">${c.map((s, i) => `<li class="${hid(i)}">${esc(s)}</li>`).join("")}</ol>`
+    : Q.it.s ? `<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><ol class="story" id="parts">${Q.it.s.map((s, i) => `<li class="${hid(i)}">${esc(s)}</li>`).join("")}</ol>${host() ? `<button class="alt" data-do="line" id="line">كمّل القصة</button>` : ""}`
     : `<h2 class="qq" id="parts" style="font-family:inherit">${Q.parts.map((w, i) => `<i class="${hid(i)}">${esc(w)}</i>`).join(" ")}</h2>`;
   const btn = p => `<button class="buzz b${p}" data-do="buzz" data-p="${p}" ${Q.tried[p] ? "disabled" : ""}>${esc(M.names[p])}${keys ? `<small>${cpu() ? "زر المسافة" : p ? "حرف A" : "حرف L"}</small>` : ""}</button>`;
   screen(`${head()}${q}${MSG}<div id="ctl">${`<div class="two ${cpu() ? "solo" : "ref"}">${btn(0)}${cpu() ? "" : btn(1)}</div>`}</div>${host() ? `${bar(`<button class="alt" data-do="show" id="show"></button> `)}<button class="alt" data-do="none">ما أحد عرفها</button>` : `<button class="alt" data-do="skip" ${Q.tried[0] ? "hidden" : ""}>✗ ما أعرفها</button>`}`);
-  if (host()) { peek(); opts(); }
+  if (host()) { peek(); opts(); lineBtn(); }
 }
 function go() {
   clear(); Q.who = -1; board();
@@ -408,7 +416,7 @@ function go() {
   (function more() {
     if (Q.shown < Q.parts.length) {
       $("parts").children[Q.shown].className = ""; Q.shown++; bot();
-      after(Q.it.c ? 1500 : 210, more);
+      after(Q.it.c ? 1500 : Q.it.s ? 5000 : 210, more);
     } else { bot(); }
   })();
   function bot() {
@@ -426,7 +434,7 @@ function buzz(p, quiet) {
   }
   else if (cpu() && p === 1) {
     ctl.innerHTML = "";
-    after(rnd(1300, 2600), () => Math.random() < lvl().hit * (M.r === 4 ? .5 : 1) ? finish(1, `الكمبيوتر جاوب: ${name(Q.it.a)}.`) : wrong("جواب الكمبيوتر غلط."));
+    after(rnd(1300, 2600), () => Math.random() < lvl().hit * (M.r === LAST ? .5 : 1) ? finish(1, `الكمبيوتر جاوب: ${name(Q.it.a)}.`) : wrong("جواب الكمبيوتر غلط."));
   } else {
     ctl.innerHTML = form("اكتب الإجابة", "أجاوب") + `<button class="bad" style="width:100%;margin-top:12px" data-do="wrong">✗ ما أعرف</button>`;
     document.querySelector("[data-do=skip]").hidden = true;
@@ -452,8 +460,8 @@ function pause(v) {
 const ACT = {
   start: ask, next, home() { main.style.visibility = ""; home(); },
   load() {
-    M = mem.get("t30match", null); if (!M) return home();
-    if (M.q >= M.set[M.r].length || (M.r === 4 && total(0) !== total(1))) return advance();
+    M = saved(); if (!M) return home();
+    if (M.q >= M.set[M.r].length || (M.r === LAST && total(0) !== total(1))) return advance();
     intro();
   },
   again() { const { mode, lvl, len, names } = M; build({ mode, lvl, len, names }); save(); intro(); },
@@ -478,6 +486,7 @@ const ACT = {
     if (Q.opts[i] === name(Q.it.a)) return finish(Q.who, `${M.names[Q.who]} جاوبها صح.`);
     Q.miss.push(i); wrong(`«${Q.opts[i]}» غلط.`);
   },
+  line() { $("parts").children[Q.shown].className = ""; Q.shown++; lineBtn(); },
   show() { Q.reveal = !Q.reveal; opts(); },
   skip() { if (Q.who >= 0 || Q.tried[0]) return; Q.who = 0; wrong("تركت السؤال."); },
   giveup() { short(); },
