@@ -84,8 +84,8 @@ const clear = () => { jobs = []; T = null; drawT(); };
 const timer = (s, f) => { T = { end: now + s * 1000, all: s * 1000, f }; lastTick = 0; drawT(); };
 function drawT() {
   const left = T ? Math.max(0, T.end - now) : 0, s = Math.ceil(left / 1000);
-  $("sec").textContent = T ? s : M && M.r === 0 ? "ضد" : 30;
-  $("ctr").classList.toggle("vs", !T && !!M && M.r === 0);
+  $("sec").textContent = T ? s : M ? "ضد" : 30;
+  $("ctr").classList.toggle("vs", !T && !!M);
   $("ring").style.strokeDashoffset = T ? 100 - 100 * left / T.all : 100;
   $("ctr").classList.toggle("hot", !!T && s <= 5);
   if (T && s <= 5 && s > 0 && s !== lastTick) { lastTick = s; snd("tick"); }
@@ -127,15 +127,15 @@ const ICON = {
 };
 const ROUND = [
   { k: "know", t: "ماذا تعرف", n: [4, 2], r: "كل لاعب يقول إجابة وحدة بدوره وبدون وقت. الحكم يحدد الإجابة من القائمة أو يعطي سترايك، وثلاث سترايكات تعطي النقطة للخصم." },
-  { k: "auction", t: "المزاد", n: [3, 2], r: "زايدوا على عدد الإجابات. اللي يوقف عنده المزاد لازم يجيب العدد خلال 30 ثانية، وإلا النقطة للخصم." },
-  { k: "bell", t: "الجرس", n: [10, 6], r: "أول واحد يضغط يجاوب. إذا غلط، تروح الفرصة للثاني. وتقدر تضغط قبل ما يكمل السؤال." },
-  { k: "career", t: "التعويض", n: [5, 3], r: "تظهر أندية اللاعب بالترتيب، واللي يعرفه أول يضغط ويقول اسمه." },
+  { k: "auction", t: "المزاد", n: [3, 2], r: "زايدوا على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد قبل ثلاث سترايكات، وإلا النقطة للخصم. وعداد الثلاثين ثانية اختياري.", c: "زايد على عدد الإجابات. اللي يرسي عليه المزاد يجيب العدد خلال 30 ثانية، وإلا النقطة للخصم." },
+  { k: "bell", t: "الجرس", n: [10, 6], r: "الحكم يضغط اسم أول واحد دق، ثم يلمس الإجابة اللي اختارها. إذا غلط، تروح الفرصة للثاني.", c: "أول واحد يضغط يجاوب. إذا غلط، تروح الفرصة للثاني. وتقدر تضغط قبل ما يكمل السؤال." },
+  { k: "career", t: "التعويض", n: [5, 3], r: "أندية اللاعب بالترتيب، واللي يعرفه أول يدق ويقول اسمه." },
   { k: "hard", t: "المستحيل", n: [5, 5], r: "تعادل! أسئلة شبه مستحيلة، وأول واحد يجاوب صح ياخذ الفوز." }
 ];
 
 /* ---------- المباراة ---------- */
 let M = null, Q = null;
-const cpu = () => M.mode === "cpu", host = () => M.mode === "host";
+const cpu = () => M.mode === "cpu", host = () => M.mode !== "cpu";
 const LVL = [{ know: .4, cap: 5, hit: .5, wait: [4500, 9000] }, { know: .6, cap: 8, hit: .7, wait: [2500, 6000] }, { know: .85, cap: 11, hit: .88, wait: [900, 3200] }];
 const lvl = () => LVL[M.lvl];
 const total = p => M.sc[p].reduce((a, b) => a + b, 0);
@@ -179,16 +179,16 @@ const turnLine = (p, t) => { const e = $("turn"); e.textContent = t; e.style.set
 /* ---------- البداية ---------- */
 function home() {
   clear(); paused = false; $("pause").hidden = true; M = Q = null; board();
-  const s = mem.get("t30set", { mode: "duo", names: ["", ""], lvl: 1, len: 0 }), old = mem.get("t30match", null);
+  const s = mem.get("t30set", { mode: "host", names: ["", ""], lvl: 1, len: 0 }), old = mem.get("t30match", null);
   const opt = (n, v, cur, t, d) => `<label><input type="radio" name="${n}" id="${n}-${v}" value="${v}" ${String(cur) === String(v) ? "checked" : ""}><b>${t}</b><span>${d}</span></label>`;
   const stripe = [...Array(12)].map((_, i) => `<path fill="${i % 2 ? "#218550" : "#1b7845"}" d="M${i * 100} 0h100v520h-100z"/>`).join("");
-  screen(`<section class="hero"><div class="wrap"><h1>تحدي الثلاثين</h1><p>مسابقة كرة قدم بأسئلة متوسطة إلى صعبة: أربع فقرات، لاعبين اثنين، وثلاثين ثانية تحسم المزاد.</p></div>
+  screen(`<section class="hero"><div class="wrap"><h1>تحدي الثلاثين</h1><p>مسابقة كرة قدم بأسئلة متوسطة إلى صعبة: أربع فقرات، لاعبين اثنين، وأنت الحكم.</p></div>
   <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stripe}<g fill="none" stroke="#fff" stroke-width="7" stroke-opacity=".9"><path d="M600 0V520M0 90H190V430H0M1200 90H1010V430H1200M0 180H75V340H0M1200 180H1125V340H1200M190 200q55 60 0 120M1010 200q-55 60 0 120"/><circle cx="600" cy="260" r="165"/></g>
   <circle cx="600" cy="260" r="122" fill="#0b3a24"/><circle cx="600" cy="260" r="108" fill="none" stroke="#ffffff40" stroke-width="12"/><path d="M600 152a108 108 0 1 1-93.5 162" fill="none" stroke="#ffd21f" stroke-width="12" stroke-linecap="round"/><text x="600" y="312" text-anchor="middle" font-family="Lalezar,Tahoma" font-size="150" fill="#fff">30</text>
   <svg x="775" y="150" width="230" height="210">${S0(10)}</svg><svg x="195" y="150" width="230" height="210">${S1(7)}</svg>
   <ellipse cx="684" cy="447" rx="44" ry="10" fill="#0b3a2480"/><circle cx="676" cy="408" r="40" fill="#fff"/><path d="M676 392l16 12-6 18h-20l-6-18z" fill="#0b2a1b"/><path d="M676 392v-22M692 404l22-7M686 422l13 18M666 422l-13 18M660 404l-22-7" stroke="#0b2a1b" stroke-width="4"/><path d="M700 377a40 40 0 0 1-48 63q42-8 48-63z" fill="#0b2a1b" fill-opacity=".16"/></svg></section>
   <form class="setup" id="setup"><div class="wrap"><h2>جهّز المباراة</h2>
-  <fieldset><legend>طريقة اللعب</legend><div class="opts">${opt("mode", "duo", s.mode, "لاعبين على جهاز واحد", "«ماذا تعرف» تحكمونها بأيديكم، وباقي الفقرات تكتبون واللعبة تحكم.")}${opt("mode", "host", s.mode, "مقدم ومتسابقين", "المقدم يمسك الجهاز ويشوف الإجابات، والمتسابقين يجاوبون بالكلام.")}${opt("mode", "cpu", s.mode, "ضد الكمبيوتر", "تلعب لحالك وتختار قوة الخصم.")}</div></fieldset>
+  <fieldset><legend>طريقة اللعب</legend><div class="opts">${opt("mode", "host", s.mode === "cpu" ? "cpu" : "host", "لاعبين وأنت الحكم", "تحدد الإجابات وتعطي السترايكات بيدك في كل الفقرات، وبدون وقت.")}${opt("mode", "cpu", s.mode, "ضد الكمبيوتر", "تلعب لحالك وتختار قوة الخصم.")}</div></fieldset>
   <fieldset class="names"><legend>الأسماء</legend><label>الأزرق<input type="text" id="n0" maxlength="14" placeholder="اللاعب الأول" value="${esc(s.names[0])}"></label><label id="n1box">البرتقالي<input type="text" id="n1" maxlength="14" placeholder="اللاعب الثاني" value="${esc(s.names[1])}"></label></fieldset>
   <fieldset id="lvlbox"><legend>مستوى الكمبيوتر</legend><div class="opts">${opt("lvl", 0, s.lvl, "مشجع", "يغلط كثير ويتأخر بالجرس.")}${opt("lvl", 1, s.lvl, "محلل", "يعرف أغلب الإجابات.")}${opt("lvl", 2, s.lvl, "موسوعة", "سريع ونادراً يغلط.")}</div></fieldset>
   <fieldset><legend>طول المباراة</legend><div class="opts">${opt("len", 0, s.len, "كاملة", "22 سؤال")}${opt("len", 1, s.len, "سريعة", "13 سؤال")}</div></fieldset>
@@ -211,7 +211,7 @@ function home() {
 function intro() {
   clear(); Q = null; board();
   const r = ROUND[M.r];
-  screen(`<section class="intro"><div class="wrap">${ICON[r.k]}<h2>${r.t}</h2><p>${r.r}</p><button class="go" data-do="start">${M.q ? "كمّل الفقرة" : "ابدأ الفقرة"}</button></div></section>`, "intro");
+  screen(`<section class="intro"><div class="wrap">${ICON[r.k]}<h2>${r.t}</h2><p>${cpu() && r.c || r.r}</p><button class="go" data-do="start">${M.q ? "كمّل الفقرة" : "ابدأ الفقرة"}</button></div></section>`, "intro");
 }
 function ask() {
   clear(); mark(); save();
@@ -274,25 +274,29 @@ function know() {
     });
   } else {
     /* الحكم بيد المستخدم: يحدد الإجابة أو يعطي السترايك */
-    screen(`${top}<div class="two">${[0, 1].map(p => `<button class="bad x" data-do="strike" data-p="${p}"><span aria-hidden="true">✗</span> سترايك على ${esc(M.names[p])}</button>`).join("")}</div>${MSG}<button class="alt" data-do="undo" id="undo" hidden></button><div class="bar"><b>الإجابات المقترحة</b><button class="alt" data-do="peek" id="peek"></button></div><div class="chips" id="chips"></div>`);
+    screen(`${top}<div class="two">${[0, 1].map(p => `<button class="bad x" data-do="strike" data-p="${p}"><span aria-hidden="true">✗</span> سترايك على ${esc(M.names[p])}</button>`).join("")}</div>${MSG}${UNDO}${bar()}`);
     peek();
   }
   knowTurn();
 }
+/* أدوات الحكم المشتركة: شريط الإجابات المقترحة والسترايك */
+const bar = (extra = "") => `<div class="bar"><b>الإجابات المقترحة</b><span>${extra}<button class="alt" data-do="peek" id="peek"></button></span></div><div class="chips" id="chips"></div>`;
+const UNDO = `<button class="alt" data-do="undo" id="undo" hidden></button>`;
+function undoBtn() { const u = $("undo"); if (u) { u.hidden = Q.prev === null; if (!u.hidden) u.textContent = `تراجع عن سترايك ${M.names[Q.prev]}`; } }
 function peek() {
   const on = mem.get("t30peek", true);
   $("chips").hidden = !on; $("peek").textContent = on ? "أخفها" : "أظهرها";
 }
 function chips() {
   const e = $("chips"); if (!e) return;
-  e.innerHTML = host() || (Q.type === "know" && !cpu())
+  e.innerHTML = host()
     ? Q.it.a.map((s, i) => `<button data-do="chip" data-i="${i}" class="${Q.said[i] !== undefined ? "s" + Q.said[i] : ""}">${esc(name(s))}</button>`).join("")
     : Object.keys(Q.said).map(i => `<li class="s${Q.said[i]}">${esc(name(Q.it.a[i]))}</li>`).join("");
 }
 function knowTurn() {
   clear(); board(Q.turn, Q.str); chips();
   turnLine(Q.turn, `الدور على ${M.names[Q.turn]}`);
-  const u = $("undo"); if (u) { u.hidden = Q.prev === null; if (!u.hidden) u.textContent = `تراجع عن سترايك ${M.names[Q.prev]}`; }
+  undoBtn();
   const a = $("answer"); if (a) { a.value = ""; a.readOnly = $("give").disabled = Q.turn === 1; if (!a.readOnly) a.focus({ preventScroll: true }); }
   if (cpu() && Q.turn === 1) after(rnd(1800, 5200), () => {
     const left = Q.brain.filter(i => Q.said[i] === undefined);
@@ -309,7 +313,9 @@ function say(i) {
 function strike(p, why) {
   Q.str[p]++; snd("no");
   if (Q.str[p] === 3) return finish(p ^ 1, `${why} ثالث سترايك على ${M.names[p]}.`);
-  msg(`${why} سترايك على ${M.names[p]}.`.trim(), "no"); Q.prev = p; Q.turn = p ^ 1; knowTurn();
+  msg(`${why} سترايك على ${M.names[p]}.`.trim(), "no"); Q.prev = p;
+  if (Q.type === "auction") { board(p, Q.str); return undoBtn(); }
+  Q.turn = p ^ 1; knowTurn();
 }
 /* ربط خانة الكتابة: done ترجع true لمسح الخانة */
 function typing(done, on) {
@@ -319,17 +325,16 @@ function typing(done, on) {
 
 /* ---------- المزاد ---------- */
 function auction() {
-  Object.assign(Q, { type: "auction", said: {}, bid: 0, by: -1, turn: Q.first, n: 1, run: false });
+  Object.assign(Q, { type: "auction", said: {}, str: [0, 0], prev: null, bid: 0, by: -1, turn: Q.first, n: 1, run: false });
   if (cpu()) { Q.brain = mix(Q.it.a.map((_, i) => i)); Q.cap = Math.max(2, Math.min(Math.round(Q.it.a.length * lvl().know), lvl().cap + int(-1, 2))); }
   screen(`${head()}<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><p class="turn" id="turn"></p>${MSG}<div id="bids"><div class="bidrow"><button class="alt" data-do="less" aria-label="نقّص">−</button><span class="big" id="num">1</span><button class="alt" data-do="more" aria-label="زوّد">+</button></div><div class="two" style="margin-top:14px"><button class="go" data-do="bid" id="bid"></button><button class="alt" data-do="pass" id="pass">سوّيها، أنا منسحب</button></div></div>`);
-  msg("كم إجابة تقدر تجيب في 30 ثانية؟"); bidTurn();
+  msg(cpu() ? "كم إجابة تقدر تجيب في 30 ثانية؟" : "كم إجابة تقدر تجيب؟"); bidTurn();
 }
 function bidTurn() {
   clear(); board(Q.turn); Q.n = Q.bid + 1;
   const bot = cpu() && Q.turn === 1;
   turnLine(Q.turn, `${M.names[Q.turn]}، زايد${Q.bid ? " أو انسحب" : ""}`);
   $("pass").disabled = !Q.bid || bot; $("bid").disabled = bot; num();
-  timer(20, () => Q.bid ? pass() : bid(1));
   if (bot) after(rnd(1400, 3200), () => {
     if (Q.bid + 1 > Q.cap) return Q.bid ? pass() : bid(1);
     bid(Math.min(Q.cap, Q.bid + (Q.bid ? int(1, 2) : int(2, 4))));
@@ -344,12 +349,17 @@ function bid(n) {
 }
 function pass() { run(); }
 function run() {
-  clear(); Q.run = true; Q.turn = Q.by; board(Q.by); snd("end");
+  clear(); Q.run = true; Q.turn = Q.by; board(Q.by, host() ? Q.str : null); snd("end");
   const bot = cpu() && Q.by === 1;
-  screen(`${head()}<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><p class="turn" id="turn"></p>${host() ? `<p class="tag">للمقدم: المس الإجابة أول ما تنقال</p><div class="chips" id="chips"></div>` : `${bot ? "" : form("اكتب الأسماء ورا بعض", "أضف")}${MSG}<ul class="chips" id="chips"></ul>`}`);
+  const top = `${head()}<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><p class="turn" id="turn"></p>`;
+  if (host()) {
+    screen(`${top}<div class="two"><button class="bad x" data-do="strike" data-p="${Q.by}"><span aria-hidden="true">✗</span> سترايك</button><button class="alt x" data-do="giveup">ما كمّل، النقطة للخصم</button></div>${MSG}${UNDO}<button class="alt" data-do="t30" id="t30">شغّل عداد 30 ثانية</button>${bar()}`);
+    peek(); chips(); return count();
+  }
+  screen(`${top}${bot ? "" : form("اكتب الأسماء ورا بعض", "أضف")}${MSG}<ul class="chips" id="chips"></ul>${bot ? "" : `<button class="bad" data-do="giveup">✗ ما أقدر أكمّل</button>`}`);
   chips(); count();
-  timer(30, () => finish(Q.by ^ 1, `${M.names[Q.by]} جاب ${Object.keys(Q.said).length} من ${Q.bid}.`));
-  if (!host() && !bot) {
+  timer(30, short);
+  if (!bot) {
     typing(t => { const i = find(Q.it.a, t, Q.said); if (i < 0) msg(`«${t}» مو موجودة.`, "no"); else if (Q.said[i] !== undefined) msg("انقالت قبل.", "no"); else add(i); return true; },
       t => { const i = live(Q.it.a, t, Q.said); if (i < 0) return false; add(i); return true; });
     $("answer").focus({ preventScroll: true });
@@ -359,17 +369,29 @@ function run() {
     for (let j = 0; j < n; j++) after(Math.min(step, 3200) * (j + rnd(.6, 1)), () => add(Q.brain[j]));
   }
 }
+const short = () => finish(Q.by ^ 1, `${M.names[Q.by]} جاب ${Object.keys(Q.said).length} من ${Q.bid}.`);
 const count = () => turnLine(Q.by, `${M.names[Q.by]}: ${Object.keys(Q.said).length} من ${Q.bid}`);
 function add(i) {
   Q.said[i] = Q.by; snd("yes"); msg(`«${name(Q.it.a[i])}» صحيحة.`, "yes"); chips(); count();
-  if (Object.keys(Q.said).length >= Q.bid) finish(Q.by, `جاب ${Q.bid} قبل نهاية الوقت.`);
+  if (Object.keys(Q.said).length >= Q.bid) finish(Q.by, `جاب ${Q.bid} ${host() ? "مثل ما وعد" : "قبل نهاية الوقت"}.`);
 }
 
 /* ---------- الجرس والتعويض والمستحيل ---------- */
 function bell() {
   const parts = Q.it.c || Q.it.q.split(" ");
   Object.assign(Q, { type: "bell", parts, shown: host() ? parts.length : 0, who: -1, tried: [false, false], need: parts.length - (Q.it.c ? int(0, M.lvl) : 0), set: false });
+  if (host()) Q.opts = mix([name(Q.it.a), ...(Q.it.o || rivals())]);
+  Q.miss = []; Q.reveal = false;
   bellView(); msg(""); go();
+}
+/* خيارات التعويض: لاعبين مروا بأكبر عدد من نفس الأندية */
+function rivals() {
+  const c = new Set(Q.it.c);
+  return mix(CAREER.filter(x => x !== Q.it)).map(x => ({ n: name(x.a), s: new Set(x.c.filter(t => c.has(t))).size })).sort((a, b) => b.s - a.s).slice(0, 7).sort(() => Math.random() - .5).slice(0, 3).map(x => x.n);
+}
+function opts() {
+  $("chips").innerHTML = Q.opts.map((o, i) => `<button data-do="opt" data-i="${i}" class="${Q.miss.includes(i) ? "miss" : Q.reveal && o === name(Q.it.a) ? "hit" : ""}" ${Q.miss.includes(i) ? "disabled" : ""}>${esc(o)}</button>`).join("");
+  $("show").textContent = Q.reveal ? "خبّي الجواب" : "شوف الجواب";
 }
 function bellView() {
   const c = Q.it.c, hid = i => i >= Q.shown ? "h" : "";
@@ -377,7 +399,8 @@ function bellView() {
   const q = c ? `<h2 class="qq" style="min-height:0;font-family:inherit">مين اللاعب؟</h2><ol class="path" id="parts">${c.map((s, i) => `<li class="${hid(i)}">${esc(s)}</li>`).join("")}</ol>`
     : `<h2 class="qq" id="parts" style="font-family:inherit">${Q.parts.map((w, i) => `<i class="${hid(i)}">${esc(w)}</i>`).join(" ")}</h2>`;
   const btn = p => `<button class="buzz b${p}" data-do="buzz" data-p="${p}" ${Q.tried[p] ? "disabled" : ""}>${esc(M.names[p])}${keys ? `<small>${cpu() ? "زر المسافة" : p ? "حرف A" : "حرف L"}</small>` : ""}</button>`;
-  screen(`${head()}${q}${MSG}<div id="ctl">${`<div class="two ${cpu() ? "solo" : ""}">${btn(0)}${cpu() ? "" : btn(1)}</div>`}</div>${host() ? `<div class="host">للمقدم: <b>${esc(name(Q.it.a))}</b></div><button class="alt" data-do="none">ما أحد عرفها</button>` : ""}`);
+  screen(`${head()}${q}${MSG}<div id="ctl">${`<div class="two ${cpu() ? "solo" : "ref"}">${btn(0)}${cpu() ? "" : btn(1)}</div>`}</div>${host() ? `${bar(`<button class="alt" data-do="show" id="show"></button> `)}<button class="alt" data-do="none">ما أحد عرفها</button>` : `<button class="alt" data-do="skip" ${Q.tried[0] ? "hidden" : ""}>✗ ما أعرفها</button>`}`);
+  if (host()) { peek(); opts(); }
 }
 function go() {
   clear(); Q.who = -1; board();
@@ -386,32 +409,37 @@ function go() {
     if (Q.shown < Q.parts.length) {
       $("parts").children[Q.shown].className = ""; Q.shown++; bot();
       after(Q.it.c ? 1500 : 210, more);
-    } else { bot(); timer(15, () => finish(-1, "انتهى الوقت وما أحد ضغط.")); }
+    } else { bot(); }
   })();
   function bot() {
     if (!cpu() || Q.tried[1] || Q.set || Q.shown < Q.need) return;
     Q.set = true; after(rnd(...lvl().wait), () => buzz(1));
   }
 }
-function buzz(p) {
+function buzz(p, quiet) {
   if (!Q || Q.type !== "bell" || Q.done || Q.who >= 0 || Q.tried[p] || paused) return;
-  clear(); Q.who = p; snd("bell"); board(p); msg(`${M.names[p]} ضغط الجرس.`);
+  clear(); Q.who = p; if (!quiet) snd("bell"); board(p); msg(`${M.names[p]} ضغط الجرس.`);
   const ctl = $("ctl");
-  if (host()) ctl.innerHTML = `<div class="two"><button class="ok buzz" data-do="right">صح</button><button class="bad buzz" data-do="wrong">غلط</button></div>`;
+  if (host()) {
+    ctl.innerHTML = `<p class="turn" id="turn"></p><button class="bad x" style="width:100%;margin-top:12px" data-do="wrong"><span aria-hidden="true">✗</span> إجابة ${esc(M.names[p])} غلط</button>`;
+    turnLine(p, `الجواب عند ${M.names[p]}`);
+  }
   else if (cpu() && p === 1) {
     ctl.innerHTML = "";
     after(rnd(1300, 2600), () => Math.random() < lvl().hit * (M.r === 4 ? .5 : 1) ? finish(1, `الكمبيوتر جاوب: ${name(Q.it.a)}.`) : wrong("جواب الكمبيوتر غلط."));
   } else {
-    ctl.innerHTML = form("اكتب الإجابة", "أجاوب");
+    ctl.innerHTML = form("اكتب الإجابة", "أجاوب") + `<button class="bad" style="width:100%;margin-top:12px" data-do="wrong">✗ ما أعرف</button>`;
+    document.querySelector("[data-do=skip]").hidden = true;
     typing(t => { find([Q.it.a], t) === 0 ? finish(p, `${M.names[p]} جاوبها صح.`) : wrong(`«${t}» غلط.`); return false; });
     $("answer").focus({ preventScroll: true });
   }
-  timer(host() ? 10 : 15, () => wrong("انتهى الوقت."));
 }
 function wrong(why) {
   const p = Q.who; Q.tried[p] = true; snd("no");
   if (Q.tried[p ^ 1]) return finish(-1, `${why} والاثنين ما عرفوها.`);
   Q.set = false; bellView(); msg(`${why} الفرصة عند ${M.names[p ^ 1]}.`, "no"); go();
+  /* الفرصة تنتقل للثاني مباشرة بدون ما يضغط */
+  if (host()) { const t = $("msg").textContent; buzz(p ^ 1, true); msg(t, "no"); }
 }
 
 /* ---------- الأحداث ---------- */
@@ -434,7 +462,7 @@ const ACT = {
   fix(b) { if (Q.out >= 0) M.sc[Q.out][M.r]--; Q.out = +b.dataset.p; if (Q.out >= 0) M.sc[Q.out][M.r]++; stepOn(); board(Q.out); showRes(); },
   strike(b) { strike(+b.dataset.p, ""); },
   peek() { mem.set("t30peek", !mem.get("t30peek", true)); peek(); },
-  undo() { if (Q.prev === null) return; Q.str[Q.prev]--; msg(`انشال السترايك عن ${M.names[Q.prev]}.`); Q.turn = Q.prev; Q.prev = null; knowTurn(); },
+  undo() { if (Q.prev === null) return; Q.str[Q.prev]--; msg(`انشال السترايك عن ${M.names[Q.prev]}.`); const p = Q.prev; Q.prev = null; if (Q.type === "auction") { board(p, Q.str); undoBtn(); } else { Q.turn = p; knowTurn(); } },
   chip(b) {
     const i = +b.dataset.i;
     if (Q.said[i] !== undefined) { const p = Q.said[i]; delete Q.said[i]; if (Q.type === "auction") { chips(); count(); } else { Q.turn = p; msg(`انشالت «${name(Q.it.a[i])}» ورجع الدور.`); knowTurn(); } return; }
@@ -444,7 +472,21 @@ const ACT = {
   less() { if (cpu() && Q.turn === 1) return; Q.n = Math.max(Q.bid + 1, Q.n - 1); num(); },
   bid() { bid(Q.n); }, pass,
   buzz(b) { buzz(+b.dataset.p); },
-  right() { finish(Q.who, `${M.names[Q.who]} جاوبها صح.`); }, wrong() { wrong("إجابة غلط."); },
+  opt(b) {
+    if (Q.who < 0) return msg("أول اضغط اسم اللي دق الجرس، بعدها المس إجابته.", "no");
+    const i = +b.dataset.i;
+    if (Q.opts[i] === name(Q.it.a)) return finish(Q.who, `${M.names[Q.who]} جاوبها صح.`);
+    Q.miss.push(i); wrong(`«${Q.opts[i]}» غلط.`);
+  },
+  show() { Q.reveal = !Q.reveal; opts(); },
+  skip() { if (Q.who >= 0 || Q.tried[0]) return; Q.who = 0; wrong("تركت السؤال."); },
+  giveup() { short(); },
+  t30(b) {
+    if (T) { T = null; drawT(); b.textContent = "شغّل عداد 30 ثانية"; return; }
+    b.textContent = "أوقف العداد";
+    timer(30, () => { snd("end"); msg("انتهت الثلاثين ثانية. القرار لك.", "no"); b.textContent = "شغّل عداد 30 ثانية"; });
+  },
+  wrong() { wrong("إجابة غلط."); },
   none() { finish(-1, "ما أحد عرفها."); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (b && !b.disabled) ACT[b.dataset.do](b); });

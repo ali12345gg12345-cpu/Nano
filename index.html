@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>تحدي الثلاثين الكروي</title>
-<meta name="claude:search" content="Arabic football trivia game for two players, a host with two contestants, or one player against the computer. Four rounds: take turns naming answers with three strikes, bid in a 30 second auction, race to the buzzer, and guess a player from his clubs. Green pitch scoreboard with two jerseys and a centre circle timer. Also called Tahadi Al Thalatheen style quiz, football quiz show.">
+<meta name="claude:search" content="Arabic football trivia game for two contestants with a referee who marks answers and gives strikes by hand, or one player against the computer. Four rounds: take turns naming answers with three strikes, bid on how many answers you can name, race to the buzzer, and guess a player from his clubs. Green pitch scoreboard with two jerseys. Also called Tahadi Al Thalatheen style quiz, football quiz show.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;500;700&display=swap">
@@ -101,8 +101,9 @@ form.ans{display:flex;gap:10px}form.ans button{flex:none}
 .buzz small{display:block;font:500 15px/1.5 "Readex Pro",Tahoma,sans-serif;margin-top:6px}
 .buzz:active:not(:disabled){transform:translateY(6px);box-shadow:0 3px 0 #0003,inset 0 -4px 0 #00000026}
 .b0{background:var(--p0);color:#fff}.b1{background:var(--p1);color:var(--ink)}
-.solo{grid-template-columns:1fr}
-.host{border:2px dashed #8fa89a;border-radius:12px;padding:12px 16px}.host b{font-size:20px}
+.solo{grid-template-columns:1fr}.ref .buzz{min-height:112px}
+.bar span{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.bar b{font-size:16px;white-space:nowrap}.bar button{padding:6px 11px;font-size:15px;min-height:44px}
+.chips .miss{text-decoration:line-through;opacity:.5}.chips .hit{background:#14713f;color:#fff}
 .path{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 30px}
 .path li{position:relative;background:var(--deep);color:#fff;border-radius:9px;padding:9px 15px;font-weight:700}
 .path li:not(:last-child)::after{content:"";position:absolute;inset-inline-end:-21px;top:50%;width:12px;height:12px;border:solid var(--turf);border-width:0 0 3px 3px;transform:translateY(-50%) rotate(45deg)}
