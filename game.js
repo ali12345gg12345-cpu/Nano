@@ -176,7 +176,7 @@ function board(on = -1, strikes = null) {
   });
 }
 const screen = (html, cls = "play") => { main.className = cls === "play" ? "play" : ""; main.innerHTML = cls === "play" ? `<div class="wrap">${html}</div>` : html; document.body.classList.remove("kb"); scrollTo(0, 0); };
-const head = () => `<p class="tag">${ROUND[M.r].t}، السؤال ${M.q + 1} من ${M.set[M.r].length}</p>`;
+const head = () => `<div class="bar"><p class="tag">${ROUND[M.r].t}، السؤال ${M.q + 1} من ${M.set[M.r].length}</p>${Q.done ? "" : `<button class="alt" data-do="swap" id="swap">تخطي السؤال</button>`}</div>`;
 const msg = (t, c = "") => { const m = $("msg"); if (m) { m.textContent = t; m.className = "msg " + c; } };
 const MSG = `<p class="msg" id="msg" role="status"></p>`;
 const form = (ph, btn) => `<form class="ans" id="form"><input type="text" id="answer" placeholder="${ph}" aria-label="${ph}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="ok">${btn}</button></form>`;
@@ -223,6 +223,14 @@ function ask() {
   clear(); mark(); save();
   Q = { it: items(), first: (M.lead + M.q + M.r) % 2, out: -1, done: false };
   [know, auction, bell, bell, bell, bell][M.r]();
+}
+/* تخطي: سؤال جديد من نفس الفقرة بدال الحالي، بدون نقطة ونفس رقم السؤال */
+function swap() {
+  if (!Q || Q.done) return;
+  const used = M.r < 2 ? [...M.set[0], ...M.set[1]] : M.set[M.r], bank = [LISTS, LISTS, BUZZ, STORY, CAREER, HARD][M.r];
+  const pool = bank.map((_, i) => i).filter(i => !used.includes(i) && (M.r !== 1 || bank[i].a.length >= 13));
+  M.set[M.r][M.q] = pick("LLBSCH"[M.r], pool, 1)[0];
+  ask();
 }
 /* نهاية السؤال: p = الفائز أو -1 */
 function finish(p, why) {
@@ -458,7 +466,7 @@ function pause(v) {
   if (v) document.querySelector("#pause .go").focus();
 }
 const ACT = {
-  start: ask, next, home() { main.style.visibility = ""; home(); },
+  start: ask, next, swap, home() { main.style.visibility = ""; home(); },
   load() {
     M = saved(); if (!M) return home();
     if (M.q >= M.set[M.r].length || (M.r === LAST && total(0) !== total(1))) return advance();
