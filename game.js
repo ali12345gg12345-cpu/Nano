@@ -84,7 +84,8 @@ const clear = () => { jobs = []; T = null; drawT(); };
 const timer = (s, f) => { T = { end: now + s * 1000, all: s * 1000, f }; lastTick = 0; drawT(); };
 function drawT() {
   const left = T ? Math.max(0, T.end - now) : 0, s = Math.ceil(left / 1000);
-  $("sec").textContent = T ? s : 30;
+  $("sec").textContent = T ? s : M && M.r === 0 ? "ضد" : 30;
+  $("ctr").classList.toggle("vs", !T && !!M && M.r === 0);
   $("ring").style.strokeDashoffset = T ? 100 - 100 * left / T.all : 100;
   $("ctr").classList.toggle("hot", !!T && s <= 5);
   if (T && s <= 5 && s > 0 && s !== lastTick) { lastTick = s; snd("tick"); }
@@ -125,7 +126,7 @@ const ICON = {
   hard: `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M15 8h30v14q0 16-15 18-15-2-15-18z" fill="#ffd21f"/><path d="M34 8h11v14q0 16-15 18 8-12 4-32z" fill="#c79c00"/><path d="M26 39h8v8h-8zM18 47h24v7H18z" fill="#fff"/><path d="M15 12H6q0 14 11 15M45 12h9q0 14-11 15" fill="none" stroke="#ffd21f" stroke-width="4"/></svg>`
 };
 const ROUND = [
-  { k: "know", t: "ماذا تعرف", n: [4, 2], r: "كل لاعب يقول إجابة وحدة بدوره. الغلط أو انتهاء الوقت سترايك، وثلاث سترايكات تعطي النقطة للخصم." },
+  { k: "know", t: "ماذا تعرف", n: [4, 2], r: "كل لاعب يقول إجابة وحدة بدوره وبدون وقت. الحكم يحدد الإجابة من القائمة أو يعطي سترايك، وثلاث سترايكات تعطي النقطة للخصم." },
   { k: "auction", t: "المزاد", n: [3, 2], r: "زايدوا على عدد الإجابات. اللي يوقف عنده المزاد لازم يجيب العدد خلال 30 ثانية، وإلا النقطة للخصم." },
   { k: "bell", t: "الجرس", n: [10, 6], r: "أول واحد يضغط يجاوب. إذا غلط، تروح الفرصة للثاني. وتقدر تضغط قبل ما يكمل السؤال." },
   { k: "career", t: "التعويض", n: [5, 3], r: "تظهر أندية اللاعب بالترتيب، واللي يعرفه أول يضغط ويقول اسمه." },
@@ -187,7 +188,7 @@ function home() {
   <svg x="775" y="150" width="230" height="210">${S0(10)}</svg><svg x="195" y="150" width="230" height="210">${S1(7)}</svg>
   <ellipse cx="684" cy="447" rx="44" ry="10" fill="#0b3a2480"/><circle cx="676" cy="408" r="40" fill="#fff"/><path d="M676 392l16 12-6 18h-20l-6-18z" fill="#0b2a1b"/><path d="M676 392v-22M692 404l22-7M686 422l13 18M666 422l-13 18M660 404l-22-7" stroke="#0b2a1b" stroke-width="4"/><path d="M700 377a40 40 0 0 1-48 63q42-8 48-63z" fill="#0b2a1b" fill-opacity=".16"/></svg></section>
   <form class="setup" id="setup"><div class="wrap"><h2>جهّز المباراة</h2>
-  <fieldset><legend>طريقة اللعب</legend><div class="opts">${opt("mode", "duo", s.mode, "لاعبين على جهاز واحد", "تكتبون الإجابات واللعبة تحكم بينكم.")}${opt("mode", "host", s.mode, "مقدم ومتسابقين", "المقدم يمسك الجهاز ويشوف الإجابات، والمتسابقين يجاوبون بالكلام.")}${opt("mode", "cpu", s.mode, "ضد الكمبيوتر", "تلعب لحالك وتختار قوة الخصم.")}</div></fieldset>
+  <fieldset><legend>طريقة اللعب</legend><div class="opts">${opt("mode", "duo", s.mode, "لاعبين على جهاز واحد", "«ماذا تعرف» تحكمونها بأيديكم، وباقي الفقرات تكتبون واللعبة تحكم.")}${opt("mode", "host", s.mode, "مقدم ومتسابقين", "المقدم يمسك الجهاز ويشوف الإجابات، والمتسابقين يجاوبون بالكلام.")}${opt("mode", "cpu", s.mode, "ضد الكمبيوتر", "تلعب لحالك وتختار قوة الخصم.")}</div></fieldset>
   <fieldset class="names"><legend>الأسماء</legend><label>الأزرق<input type="text" id="n0" maxlength="14" placeholder="اللاعب الأول" value="${esc(s.names[0])}"></label><label id="n1box">البرتقالي<input type="text" id="n1" maxlength="14" placeholder="اللاعب الثاني" value="${esc(s.names[1])}"></label></fieldset>
   <fieldset id="lvlbox"><legend>مستوى الكمبيوتر</legend><div class="opts">${opt("lvl", 0, s.lvl, "مشجع", "يغلط كثير ويتأخر بالجرس.")}${opt("lvl", 1, s.lvl, "محلل", "يعرف أغلب الإجابات.")}${opt("lvl", 2, s.lvl, "موسوعة", "سريع ونادراً يغلط.")}</div></fieldset>
   <fieldset><legend>طول المباراة</legend><div class="opts">${opt("len", 0, s.len, "كاملة", "22 سؤال")}${opt("len", 1, s.len, "سريعة", "13 سؤال")}</div></fieldset>
@@ -228,7 +229,7 @@ function finish(p, why) {
     : `<p class="tag">الإجابة</p><p class="qq" style="min-height:0">${esc(name(Q.it.a))}</p>${Q.it.x ? `<p>${esc(Q.it.x)}</p>` : ""}${Q.it.c ? `<ol class="path">${Q.it.c.map(c => `<li>${esc(c)}</li>`).join("")}</ol>` : ""}`;
   screen(`${head()}<div class="res ${p < 0 ? "" : "w" + p}" id="res"></div><button class="go" data-do="next" id="next">التالي</button>${Q.it.q ? `<p><b>${esc(Q.it.q)}</b></p>` : ""}${body}
   <div class="fix"><span>مو راضين عن التحكيم؟ النقطة لصالح</span>${[0, -1, 1].map(i => `<button data-do="fix" data-p="${i}">${i < 0 ? "ولا أحد" : esc(M.names[i])}</button>`).join("")}</div>`);
-  Q.why = why; showRes(); $("next").focus({ preventScroll: true });
+  Q.why = why.trim(); showRes(); $("next").focus({ preventScroll: true });
 }
 function showRes() {
   const p = Q.out;
@@ -262,45 +263,53 @@ function end() {
 function know() {
   Object.assign(Q, { type: "know", said: {}, str: [0, 0], turn: Q.first, prev: null });
   if (cpu()) Q.brain = mix(Q.it.a.map((_, i) => i)).slice(0, Math.round(Q.it.a.length * lvl().know));
-  screen(`${head()}<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><p class="turn" id="turn"></p>${host()
-    ? `<button class="bad" data-do="strike">إجابة غلط، سترايك</button>${MSG}<p class="tag">للمقدم: المس الإجابة أول ما تنقال</p><div class="chips" id="chips"></div>`
-    : `${form("اكتب إجابة وحدة", "أجاوب")}${MSG}<ul class="chips" id="chips"></ul>`}<button class="alt" data-do="undo" id="undo" hidden>تراجع عن السترايك</button>`);
-  if (!host()) typing(t => {
-    if (cpu() && Q.turn === 1) return false;
-    const i = find(Q.it.a, t, Q.said);
-    if (i >= 0 && Q.said[i] !== undefined) { msg(`«${name(Q.it.a[i])}» انقالت قبل. جرّب غيرها.`, "no"); return true; }
-    i >= 0 ? say(i) : strike(`«${t}» مو موجودة في القائمة.`); return true;
-  });
+  const top = `${head()}<h2 class="qq" style="min-height:0;font-family:inherit">${esc(Q.it.q)}</h2><p class="turn" id="turn"></p>`;
+  if (cpu()) {
+    screen(`${top}${form("اكتب إجابة وحدة", "أجاوب")}${MSG}<ul class="chips" id="chips"></ul><button class="bad" data-do="strike" data-p="0" id="give">✗ ما أعرف، سترايك علي</button>`);
+    typing(t => {
+      if (Q.turn === 1) return false;
+      const i = find(Q.it.a, t, Q.said);
+      if (i >= 0 && Q.said[i] !== undefined) { msg(`«${name(Q.it.a[i])}» انقالت قبل. جرّب غيرها.`, "no"); return true; }
+      i >= 0 ? say(i) : strike(0, `«${t}» مو موجودة في القائمة.`); return true;
+    });
+  } else {
+    /* الحكم بيد المستخدم: يحدد الإجابة أو يعطي السترايك */
+    screen(`${top}<div class="two">${[0, 1].map(p => `<button class="bad x" data-do="strike" data-p="${p}"><span aria-hidden="true">✗</span> سترايك على ${esc(M.names[p])}</button>`).join("")}</div>${MSG}<button class="alt" data-do="undo" id="undo" hidden></button><div class="bar"><b>الإجابات المقترحة</b><button class="alt" data-do="peek" id="peek"></button></div><div class="chips" id="chips"></div>`);
+    peek();
+  }
   knowTurn();
+}
+function peek() {
+  const on = mem.get("t30peek", true);
+  $("chips").hidden = !on; $("peek").textContent = on ? "أخفها" : "أظهرها";
 }
 function chips() {
   const e = $("chips"); if (!e) return;
-  e.innerHTML = host()
+  e.innerHTML = host() || (Q.type === "know" && !cpu())
     ? Q.it.a.map((s, i) => `<button data-do="chip" data-i="${i}" class="${Q.said[i] !== undefined ? "s" + Q.said[i] : ""}">${esc(name(s))}</button>`).join("")
     : Object.keys(Q.said).map(i => `<li class="s${Q.said[i]}">${esc(name(Q.it.a[i]))}</li>`).join("");
 }
 function knowTurn() {
   clear(); board(Q.turn, Q.str); chips();
   turnLine(Q.turn, `الدور على ${M.names[Q.turn]}`);
-  $("undo").hidden = Q.prev === null || cpu();
-  const a = $("answer"); if (a) { a.value = ""; a.readOnly = cpu() && Q.turn === 1; if (!a.readOnly) a.focus({ preventScroll: true }); }
-  timer(20, () => strike("انتهى الوقت."));
+  const u = $("undo"); if (u) { u.hidden = Q.prev === null; if (!u.hidden) u.textContent = `تراجع عن سترايك ${M.names[Q.prev]}`; }
+  const a = $("answer"); if (a) { a.value = ""; a.readOnly = $("give").disabled = Q.turn === 1; if (!a.readOnly) a.focus({ preventScroll: true }); }
   if (cpu() && Q.turn === 1) after(rnd(1800, 5200), () => {
     const left = Q.brain.filter(i => Q.said[i] === undefined);
-    left.length ? say(left[0]) : strike("الكمبيوتر ما عنده إجابة.");
+    left.length ? say(left[0]) : strike(1, "الكمبيوتر ما عنده إجابة.");
   });
 }
 function say(i) {
-  Q.said[i] = Q.turn; Q.prev = null; snd("yes"); msg(`«${name(Q.it.a[i])}» صحيحة.`, "yes");
+  Q.said[i] = Q.turn; snd("yes"); msg(`«${name(Q.it.a[i])}» صحيحة.`, "yes");
   if (Object.keys(Q.said).length === Q.it.a.length) {
     const [x, y] = Q.str; return finish(x === y ? -1 : x < y ? 0 : 1, x === y ? "خلصت كل الإجابات بنفس عدد السترايكات." : "خلصت كل الإجابات، والأقل سترايكات ياخذ النقطة.");
   }
   Q.turn ^= 1; knowTurn();
 }
-function strike(why) {
-  const p = Q.turn; Q.str[p]++; snd("no");
+function strike(p, why) {
+  Q.str[p]++; snd("no");
   if (Q.str[p] === 3) return finish(p ^ 1, `${why} ثالث سترايك على ${M.names[p]}.`);
-  msg(`${why} سترايك على ${M.names[p]}.`, "no"); Q.prev = p; Q.turn ^= 1; knowTurn();
+  msg(`${why} سترايك على ${M.names[p]}.`.trim(), "no"); Q.prev = p; Q.turn = p ^ 1; knowTurn();
 }
 /* ربط خانة الكتابة: done ترجع true لمسح الخانة */
 function typing(done, on) {
@@ -423,11 +432,12 @@ const ACT = {
   pause() { pause(true); }, resume() { pause(false); },
   mute() { mute = !mute; mem.set("t30mute", mute); $("mute").textContent = mute ? "شغّل الصوت" : "طفّي الصوت"; },
   fix(b) { if (Q.out >= 0) M.sc[Q.out][M.r]--; Q.out = +b.dataset.p; if (Q.out >= 0) M.sc[Q.out][M.r]++; stepOn(); board(Q.out); showRes(); },
-  strike() { strike("إجابة غلط."); },
-  undo() { if (Q.prev === null) return; Q.str[Q.prev]--; msg(`انشال السترايك عن ${M.names[Q.prev]}.`); Q.prev = null; $("undo").hidden = true; board(Q.turn, Q.str); },
+  strike(b) { strike(+b.dataset.p, ""); },
+  peek() { mem.set("t30peek", !mem.get("t30peek", true)); peek(); },
+  undo() { if (Q.prev === null) return; Q.str[Q.prev]--; msg(`انشال السترايك عن ${M.names[Q.prev]}.`); Q.turn = Q.prev; Q.prev = null; knowTurn(); },
   chip(b) {
     const i = +b.dataset.i;
-    if (Q.said[i] !== undefined) { delete Q.said[i]; chips(); if (Q.type === "auction") count(); return; }
+    if (Q.said[i] !== undefined) { const p = Q.said[i]; delete Q.said[i]; if (Q.type === "auction") { chips(); count(); } else { Q.turn = p; msg(`انشالت «${name(Q.it.a[i])}» ورجع الدور.`); knowTurn(); } return; }
     Q.type === "auction" ? add(i) : say(i);
   },
   more() { if (cpu() && Q.turn === 1) return; Q.n = Math.min(Q.it.a.length, Q.n + 1); num(); },
