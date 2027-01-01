@@ -156,10 +156,21 @@ function mark() {
   seen[k] = [...new Set([...(seen[k] || []), M.set[M.r][M.q]])]; mem.set("t30seen", seen);
 }
 function build(o) {
-  const n = ROUND.map(r => r.n[o.len]), ids = a => a.map((_, i) => i);
+  const n = ROUND.map((r, i) => i === LAST || !o.cnt ? r.n[o.len || 0] : o.cnt[i]), ids = a => a.map((_, i) => i);
   const big = ids(LISTS).filter(i => LISTS[i].a.length >= 13), auc = pick("L", big, n[1]);
   const kn = pick("L", ids(LISTS).filter(i => !auc.includes(i)), n[0]);
   M = { ...o, r: 0, q: 0, sc: [ROUND.map(() => 0), ROUND.map(() => 0)], set: [kn, auc, pick("B", ids(BUZZ), n[2]), pick("S", ids(STORY), n[3]), pick("C", ids(CAREER), n[4]), pick("H", ids(HARD), n[5])], lead: int(0, 1) };
+  M.r = M.set.findIndex(s => s.length);
+}
+/* عدد الأسئلة لكل فقرة يختاره الحكم قبل المباراة، وصفر يشيل الفقرة */
+const MAXQ = 30, preset = i => ROUND.slice(0, LAST).map(r => r.n[i]), sum = a => a.reduce((x, y) => x + y, 0);
+const qText = n => n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n > 2 && n < 11 ? `${n} أسئلة` : `${n} سؤال`;
+const counts = () => [...document.querySelectorAll(".cnt input")].map(e => Math.min(MAXQ, Math.max(0, Math.round(+e.value) || 0)));
+function setCounts(a) {
+  document.querySelectorAll(".cnt input").forEach((e, i) => { e.value = a[i]; });
+  const s = sum(a); $("sum").textContent = s ? `المجموع ${qText(s)}.` : "اختر سؤال واحد على الأقل.";
+  $("begin").disabled = !s;
+  document.querySelectorAll("[data-do=preset]").forEach(b => b.setAttribute("aria-pressed", String(preset(+b.dataset.i)) === String(a)));
 }
 /* المباريات المحفوظة قبل إضافة فقرة القصة ترتيبها مختلف، فما تنفتح */
 const saved = () => { const m = mem.get("t30match", null); return m && m.set.length === ROUND.length ? m : null; };
@@ -197,16 +208,20 @@ function home() {
   <fieldset><legend>طريقة اللعب</legend><div class="opts">${opt("mode", "host", s.mode === "cpu" ? "cpu" : "host", "لاعبين وأنت الحكم", "تحدد الإجابات وتعطي السترايكات بيدك في كل الفقرات، وبدون وقت.")}${opt("mode", "cpu", s.mode, "ضد الكمبيوتر", "تلعب لحالك وتختار قوة الخصم.")}</div></fieldset>
   <fieldset class="names"><legend>الأسماء</legend><label>الأزرق<input type="text" id="n0" maxlength="14" placeholder="اللاعب الأول" value="${esc(s.names[0])}"></label><label id="n1box">البرتقالي<input type="text" id="n1" maxlength="14" placeholder="اللاعب الثاني" value="${esc(s.names[1])}"></label></fieldset>
   <fieldset id="lvlbox"><legend>مستوى الكمبيوتر</legend><div class="opts">${opt("lvl", 0, s.lvl, "مشجع", "يغلط كثير ويتأخر بالجرس.")}${opt("lvl", 1, s.lvl, "محلل", "يعرف أغلب الإجابات.")}${opt("lvl", 2, s.lvl, "موسوعة", "سريع ونادراً يغلط.")}</div></fieldset>
-  <fieldset><legend>طول المباراة</legend><div class="opts">${opt("len", 0, s.len, "كاملة", "25 سؤال")}${opt("len", 1, s.len, "سريعة", "15 سؤال")}${opt("len", 2, s.len, "طويلة", "39 سؤال، أكثر في كل فقرة")}</div></fieldset>
-  <div class="acts"><button class="go">ابدأ المباراة</button>${old ? `<button type="button" class="alt" data-do="load">كمّل ${esc(old.names[0])} ضد ${esc(old.names[1])}</button>` : ""}</div></div></form>
+  <fieldset><legend>عدد الأسئلة لكل فقرة</legend><div class="fix"><span>جاهزة:</span>${[[1, "سريعة"], [0, "كاملة"], [2, "طويلة"]].map(([i, n]) => `<button type="button" data-do="preset" data-i="${i}">${n}، ${sum(preset(i))}</button>`).join("")}</div>
+  <div class="cnts">${ROUND.slice(0, LAST).map((r, i) => `<div class="cnt"><label for="c${i}">${r.t}</label><button type="button" class="alt" data-do="cnt" data-i="${i}" data-d="-1" aria-label="نقّص ${r.t}">−</button><input type="number" inputmode="numeric" id="c${i}" min="0" max="${MAXQ}"><button type="button" class="alt" data-do="cnt" data-i="${i}" data-d="1" aria-label="زوّد ${r.t}">+</button></div>`).join("")}</div>
+  <p class="tag"><b id="sum" role="status"></b> إذا خليتها 0 تنشال الفقرة، وأقصى عدد ${MAXQ}.</p></fieldset>
+  <div class="acts"><button class="go" id="begin">ابدأ المباراة</button>${old ? `<button type="button" class="alt" data-do="load">كمّل ${esc(old.names[0])} ضد ${esc(old.names[1])}</button>` : ""}</div></div></form>
   <section class="rules"><div class="wrap"><h2>الفقرات</h2><ol>${ROUND.slice(0, LAST).map(r => `<li>${ICON[r.k]}<b>${r.t}</b>${r.r}</li>`).join("")}</ol></div></section>
   <footer><div class="wrap">لعبة معجبين غير رسمية، مستوحاة من فقرات برنامج «تحدي الثلاثين» لمساعد الفوزان. بعض الفقرات فيها نقاط إضافية، والتعادل تحسمه أسئلة المستحيل.</div></footer>`, "home");
   const sync = () => { const m = $("setup").mode.value; $("lvlbox").hidden = m !== "cpu"; $("n1box").hidden = m === "cpu"; };
-  $("setup").onchange = sync; sync();
+  $("setup").onchange = e => { sync(); if (e.target.type === "number") setCounts(counts()); }; sync();
+  setCounts(Array.isArray(s.cnt) && s.cnt.length === LAST ? s.cnt : preset(s.len || 0));
   $("setup").onsubmit = e => {
     e.preventDefault();
     const f = e.target, mode = f.mode.value, a = $("n0").value.trim(), b = $("n1").value.trim();
-    const o = { mode, lvl: +f.lvl.value, len: +f.len.value };
+    const o = { mode, lvl: +f.lvl.value, cnt: counts() };
+    if (!sum(o.cnt)) return setCounts(o.cnt);
     mem.set("t30set", { ...o, names: [a, b] });
     build({ ...o, names: [a || "الأزرق", mode === "cpu" ? "الكمبيوتر" : b || "البرتقالي"] });
     save(); snd("end"); intro();
@@ -272,18 +287,18 @@ function next() {
   advance();
 }
 function advance() {
-  if (M.r < LAST - 1) { M.r++; M.q = 0; save(); return intro(); }
-  if (M.r === LAST - 1 && total(0) === total(1)) { M.r = LAST; M.q = 0; save(); return intro(); }
+  const r = M.set.findIndex((s, i) => i > M.r && s.length);
+  if (r > 0 && (r < LAST || total(0) === total(1))) { M.r = r; M.q = 0; save(); return intro(); }
   end();
 }
 function end() {
   clear(); mem.set("t30match", null); snd("end");
   const a = total(0), b = total(1), w = a === b ? -1 : a > b ? 0 : 1;
   board(w);
-  const rows = ROUND.map((r, i) => i < LAST || M.r === LAST ? `<tr><th>${r.t}</th><td>${M.sc[0][i]}</td><td>${M.sc[1][i]}</td></tr>` : "").join("");
+  const rows = ROUND.map((r, i) => i < LAST ? M.set[i].length : M.r === LAST).map((on, i) => on ? `<tr><th>${ROUND[i].t}</th><td>${M.sc[0][i]}</td><td>${M.sc[1][i]}</td></tr>` : "").join("");
   screen(`<div class="res ${w < 0 ? "" : "w" + w} end"><h2>${w < 0 ? "تعادل!" : esc(M.names[w]) + " بطل التحدي"}</h2><p>${w < 0 ? "حتى المستحيل ما فرّق بينكم." : `الفارق ${Math.abs(a - b) === 1 ? "نقطة وحدة" : Math.abs(a - b) === 2 ? "نقطتين" : Math.abs(a - b) + (Math.abs(a - b) < 11 ? " نقاط" : " نقطة")}.`}</p></div>
   <table><thead><tr><th>الفقرة</th><th>${esc(M.names[0])}</th><th>${esc(M.names[1])}</th></tr></thead><tbody>${rows}<tr><th>المجموع</th><td>${a}</td><td>${b}</td></tr></tbody></table>
-  <div class="acts"><button class="go" data-do="again">مباراة جديدة بنفس الأسماء</button><button class="alt" data-do="home">غيّر الإعدادات</button></div>`);
+  <div class="acts"><button class="go" data-do="again">مباراة جديدة بنفس الأسماء</button><button class="alt" data-do="home">غيّر عدد الأسئلة والإعدادات</button></div>`);
 }
 
 /* ---------- ماذا تعرف ---------- */
@@ -481,13 +496,15 @@ function pause(v) {
   if (v) document.querySelector("#pause .go").focus();
 }
 const ACT = {
+  cnt(b) { const a = counts(), i = +b.dataset.i; a[i] = Math.min(MAXQ, Math.max(0, a[i] + +b.dataset.d)); setCounts(a); },
+  preset(b) { setCounts(preset(+b.dataset.i)); },
   start: ask, next, swap, home() { main.style.visibility = ""; home(); },
   load() {
     M = saved(); if (!M) return home();
     if (M.q >= M.set[M.r].length || (M.r === LAST && total(0) !== total(1))) return advance();
     intro();
   },
-  again() { const { mode, lvl, len, names } = M; build({ mode, lvl, len, names }); save(); intro(); },
+  again() { const { mode, lvl, len, cnt, names } = M; build({ mode, lvl, len, cnt, names }); save(); intro(); },
   pause() { pause(true); }, resume() { pause(false); },
   mute() { mute = !mute; mem.set("t30mute", mute); $("mute").textContent = mute ? "شغّل الصوت" : "طفّي الصوت"; },
   pts(b) {
